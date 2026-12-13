@@ -29,11 +29,14 @@ local function ValidateOptionalSettings()
             table.insert(state.Settings['Windows']['default']['Tabs'], tab['Name'])
         end
         if state.Settings['PeerSource'] == 'actors' then
-            state.Settings['Windows']['default']['PeerGroup'] = state.Settings['DanNetPeerGroup'] or 'zone'
+            local defaultGroup = state.Settings['DanNetPeerGroup']
+            if defaultGroup == '' then defaultGroup = nil end
+            state.Settings['Windows']['default']['PeerGroup'] = defaultGroup or 'zone'
         end
     else
         for name,window in pairs(state.Settings['Windows']) do
             if window.SavePos == nil then window.SavePos = true end
+            if window.PeerGroup == nil or window.PeerGroup == '' then window.PeerGroup = 'zone' end
             state.Settings['Windows'][name] = Window(window)
         end
     end

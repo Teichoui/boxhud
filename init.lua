@@ -184,9 +184,12 @@ local function CheckGameState()
 end
 
 local function main()
-    mq.delay(10000, function() return mq.TLO.EverQuest.GameState() == 'INGAME' and mq.TLO.Me.DisplayName() ~= nil and mq.TLO.EverQuest.Server() ~= nil end)
-    state.MyName = mq.TLO.Me.DisplayName()
-    if mq.TLO.EverQuest.GameState() ~= 'INGAME' or not state.MyName or not mq.TLO.EverQuest.Server() then
+    mq.delay(10000, function()
+        local name = mq.TLO.Me.Name()
+        return mq.TLO.EverQuest.GameState() == 'INGAME' and name ~= nil and name ~= ''
+    end)
+    state.MyName = mq.TLO.Me.Name()
+    if mq.TLO.EverQuest.GameState() ~= 'INGAME' or not state.MyName or state.MyName == '' then
         print_err('A logged-in character is required')
         return
     end
@@ -217,7 +220,9 @@ local function main()
             if state.WindowStates[windowName].Peers then
                 for _, charName in pairs(state.WindowStates[windowName].Peers) do
                     local char = state.Characters[charName]
-                    char:updateCharacterProperties(currTime, window.PeerGroup)
+                    if char then
+                        char:updateCharacterProperties(currTime, window.PeerGroup)
+                    end
                 end
             end
         end

@@ -16,5 +16,7 @@ assert(alice.state.Characters.bob.ActorValues['Me.PctMana'] == '72', 'Editing re
 alice.receive({sender = {server = 'test', character = 'Bob'}, content = previousState})
 assert(alice.state.Characters.bob.ActorValues['Me.PctMana'] == '72', 'Delayed snapshots for an earlier property set must be ignored')
 for _, message in ipairs(support.messages) do
-    assert(message.address.server == 'test', 'All actor messages must be scoped to the current server')
+    if message.content.kind ~= 'probe' then
+        assert(message.address.server == 'test', 'Routed actor messages must use the short server name')
+    end
 end

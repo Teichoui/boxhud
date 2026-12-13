@@ -3,8 +3,10 @@ local definitions = { ['Me.PctHPs'] = { Type = 'Observed', }, }
 local alice = support.newClient('Alice', definitions, { ['Me.PctHPs'] = '95', })
 local bob = support.newClient('Bob', definitions, { ['Me.PctHPs'] = '88', })
 support.connect(alice, bob)
+local oldSubscribe = nil
 local oldState = nil
 for _, message in ipairs(support.messages) do
+    if message.sender.character == 'Bob' and message.content.kind == 'subscribe' then oldSubscribe = message.content end
     if message.sender.character == 'Alice' and message.content.kind == 'state' then oldState = message.content end
 end
 local oldSession = bob.state.Characters.bob.ActorSession
@@ -16,6 +18,10 @@ support.connect(alice, restartedBob)
 assert(restartedBob.state.Characters.bob.ActorSession ~= oldSession, 'A rapid restart must produce a different run identity')
 assert(restartedBob.state.Characters.alice.ActorValues['Me.PctHPs'] == '95', 'A restarted peer must receive current remote data')
 assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '89', 'Peers must discover a rapid restart without waiting for stale expiry')
+local currentSession = alice.state.Characters.bob.ActorSession
+alice.receive({sender = {server = 'test', character = 'Bob'}, content = oldSubscribe})
+assert(alice.state.Characters.bob and alice.state.Characters.bob.ActorSession == currentSession, 'A delayed subscribe from the previous run must not replace the current session')
+assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '89')
 local acceptedValues = restartedBob.state.Characters.alice.ActorValues
 restartedBob.receive({sender = {server = 'test', character = 'Alice'}, content = oldState})
 assert(restartedBob.state.Characters.alice.ActorValues == acceptedValues, 'Delayed state for the previous recipient run must be ignored')

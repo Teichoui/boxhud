@@ -30,7 +30,7 @@ function support.newClient(name, definitions, values)
         end,
         cmd = function(command) table.insert(client.commands, command) end,
         TLO = {
-            EverQuest = { Server = function() return 'test' end, PID = function() return name == 'Alice' and 1 or 2 end, },
+            EverQuest = { Server = function() return 'Test Server' end, PID = function() return name == 'Alice' and 1 or 2 end, },
             Lua = { Script = function() return { PID = function() return 1 end, } end, },
             Zone = { ID = function() return client.zone end, },
             Me = { Instance = function() return client.instance end, },

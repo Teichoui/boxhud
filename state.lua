@@ -30,8 +30,8 @@ local state = {
     ClassVar = 'Me.Class.ShortName',
     -- Default observer polling interval (0.25 seconds)
     RefreshInterval = 250,
-    -- Default stale observed data timeout (60 seconds)
-    StaleDataTimeout = 60,
+    -- Default stale observed data timeout (30 seconds)
+    StaleDataTimeout = 30,
 
     IsUsingActors = true,
     IsUsingNetBots = false,

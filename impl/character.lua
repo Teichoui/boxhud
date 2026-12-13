@@ -115,9 +115,9 @@ end
 function Character:drawTargetButton(label)
     if ImGui.SmallButton(label) then
         ImGui.CloseCurrentPopup()
-        if self.Properties['Me.Type'] == 'PC' then
+        if self.SpawnType == 'PC' then
             comms.queueCommand('/mqt pc ='..self.Name)
-        elseif self.Properties['Me.Type'] == 'Corpse' then
+        elseif self.SpawnType == 'Corpse' then
             comms.queueCommand('/mqt pccorpse ="'..self.Name..'\'s Corpse"')
         end
     end
@@ -126,9 +126,9 @@ end
 function Character:drawNavToTargetButton(label)
     if ImGui.SmallButton(label) then
         ImGui.CloseCurrentPopup()
-        if self.Properties['Me.Type'] == 'PC' then
+        if self.SpawnType == 'PC' then
             comms.queueCommand('/nav spawn pc ='..self.Name)
-        elseif self.Properties['Me.Type'] == 'Corpse' then
+        elseif self.SpawnType == 'Corpse' then
             comms.queueCommand('/nav spawn pccorpse ="'..self.Name..'\'s Corpse"')
         end
     end
@@ -163,9 +163,8 @@ function Character:drawContextMenu()
         self:drawCmdButton('TAdd##'..self.Name, '/taskadd %s')
 
         if ImGui.SmallButton("Refresh##"..self.Name) then
-            print_msg('Refreshing Actor properties for: \ay'..self.Name)
+            print_msg('Refreshing Actor properties for all peers')
             ImGui.CloseCurrentPopup()
-            state.AdminPeerAction = 'reset'
             state.AdminPeerName = self.Name
         end
         ImGui.Text('Send Command to '..self:getDisplayName()..': ')
@@ -259,9 +258,12 @@ function Character:updateCharacterProperties(currTime, peerGroup)
     if not charSpawnData() then
         charSpawnData = mq.TLO.Spawn('pccorpse ="'..self.Name..'\'s Corpse"')
     end
-    properties['Me.ID'] = charSpawnData.ID() or 0
+    local spawnId = tonumber(charSpawnData.ID()) or 0
+    self.SpawnID = spawnId
+    self.SpawnType = charSpawnData.Type()
+    properties['Me.ID'] = spawnId
     properties['Me.Invis'] = charSpawnData.Invis()
-    properties['Me.Type'] = charSpawnData.Type()
+    properties['Me.Type'] = self.SpawnType
 
     local nameTitleCase = utils.TitleCase(self.Name)
     for propName, propSettings in pairs(state.Settings.Properties) do
@@ -299,7 +301,7 @@ function Character:updateCharacterProperties(currTime, peerGroup)
         end
     end
 
-    properties.BotInZone = properties['Me.ID'] > 0 and (not self.ActorZone or self.ActorZone == mq.TLO.Zone.ID() and self.ActorInstance == (mq.TLO.Me.Instance() or 0))
+    properties.BotInZone = spawnId > 0 and (not self.ActorZone or self.ActorZone == mq.TLO.Zone.ID() and self.ActorInstance == (mq.TLO.Me.Instance() or 0))
     if properties['Me.Invis[1]'] == 'TRUE' then
         if type(properties['Me.Invis']) ~= 'number' then properties['Me.Invis'] = 0 end
         properties['Me.Invis'] = properties['Me.Invis'] + 1
