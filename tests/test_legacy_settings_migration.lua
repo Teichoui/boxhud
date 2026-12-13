@@ -1,0 +1,60 @@
+local files = {
+    ['lua/boxhud/settings/boxhud-settings-alice.lua'] = true,
+}
+local deletedPaths = {}
+local copiedPaths = {}
+local loadedLegacy = false
+local configuration = {
+    PeerSource = 'dannet',
+    DanNetPeerGroup = 'zone',
+    Properties = {},
+    Columns = {},
+    Tabs = {},
+}
+package.preload['mq'] = function()
+    return {
+        TLO = { Me = { CleanName = function() return 'Alice' end, Name = function() return 'Alice' end, }, },
+        luaDir = 'lua',
+        configDir = 'config',
+        exit = function() error('Unexpected mq.exit') end,
+    }
+end
+package.preload['lfs'] = function()
+    return {
+        dir = function()
+            local index = 0
+            local names = { '.', '..', 'boxhud-settings-alice.lua', }
+            return function() index = index + 1 return names[index] end
+        end,
+    }
+end
+package.preload['utils.utils'] = function()
+    return {
+        FileExists = function(path) return files[path] or false end,
+        CopyFile = function(source, destination)
+            assert(files[source], 'Migration source must exist')
+            files[destination] = true
+            table.insert(copiedPaths, { source, destination, })
+        end,
+    }
+end
+package.preload['boxhud.settings.boxhud-settings'] = function()
+    error('Legacy settings were replaced with defaults')
+end
+os.remove = function(path)
+    table.insert(deletedPaths, path)
+    files[path] = nil
+end
+loadfile = function(path)
+    assert(files[path], 'Load target must exist')
+    loadedLegacy = true
+    return function() return configuration end
+end
+print_msg = function() end
+print_err = function() end
+local settings = require('settings.settings')
+settings.LoadSettings({})
+assert(loadedLegacy, 'Legacy per-character settings must load')
+assert(#copiedPaths == 1, 'Legacy settings must copy into the config directory')
+assert(files['config/boxhud-settings-alice.lua'], 'Migrated settings must remain in config')
+assert(#deletedPaths == 0, 'Loading settings must not delete legacy settings')

@@ -1,0 +1,5 @@
+local support = require('tests.support')
+local character = support.Character('alice', nil)
+character:drawCmdButton('Invite', '/invite %s')
+assert(#support.sentCommands == 0, 'Render actions must queue commands until the main loop')
+assert(#support.queuedCommands > 0 or #support.state.CommandQueue > 0 or support.state.StoredCommand, 'Render action must retain its pending command')

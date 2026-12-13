@@ -1,13 +1,13 @@
 --[[
 Settings file for boxhud.lua script.
 
-- PeerSource:           The source plugin to retrieve peers from. Either:
-                          - dannet
+- PeerSource:           The source to retrieve peers from. Either:
+                          - actors
                           - netbots
 
-- DanNetPeerGroup:      DanNet group to load peer data from. Options:
-  PeerGroup(deprecated)   - all: The All peer group
-                          - zone: The zone_servername_zonename peer group
+- DanNetPeerGroup:      Legacy default Actor peer group. Options:
+  PeerGroup(deprecated)   - all: All BoxHUD peers on this server
+                          - zone: The current zone and instance
                         
 - RefreshInterval:      Interval to poll observed data (separate from ImGui refresh rate)
 
@@ -59,14 +59,14 @@ Settings file for boxhud.lua script.
                           - FromIDProperty: (string) Name of ID property to use for spawn search
 
 - NetBotsProperties:    List of NetBots properties to grab
-                        Incase ya still want to use some info from MQ2NetBots instead of DanNet
+                        Incase ya still want to use some info from MQ2NetBots instead of Actors
 
 --]]
 
 return {
     SchemaVersion = 2,
 
-    PeerSource = 'dannet',
+    PeerSource = 'actors',
     DanNetPeerGroup = 'zone',
 
     RefreshInterval = 250,

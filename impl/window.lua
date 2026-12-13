@@ -177,47 +177,11 @@ function Window:drawTabs()
             end
         end
 
-        -- Admin tab only allows resetting observers, so only show if dannet is being used
-        if state.IsUsingDanNet then
-            if ImGui.BeginTabItem('Admin') then
-                ImGui.Text('DanNet Peer Group: ')
-                ImGui.SameLine()
-                ImGui.TextColored(0, 1, 0, 1, state.WindowStates[self.Name].PeerGroup)
-                ImGui.Text('Administer Observers for:')
-                adminPeerSelected, _ = ImGui.Combo("##combo", adminPeerSelected, state.WindowStates[self.Name].Peers, #state.WindowStates[self.Name].Peers, 5)
-                ImGui.SameLine()
-                if ImGui.Button('Reset All Observers') then
-                    state.AdminPeerAction = 'reset'
-                    state.AdminPeerName = self:getPeerNameForIndex(adminPeerSelected)
-                    if state.AdminPeerName then
-                        print_msg('Resetting observed properties for: \ay%s', state.AdminPeerName)
-                    end
-                end
-                ImGui.Text('Enter an observed property to check or drop:')
-                state.AdminPeerItem = ImGui.InputText('##checkobs', state.AdminPeerItem)
-                ImGui.SameLine()
-                if ImGui.Button('Check') then
-                    state.AdminPeerAction = 'check'
-                    state.AdminPeerName = self:getPeerNameForIndex(adminPeerSelected)
-                    if state.AdminPeerName then
-                        print_msg('Check observed property \ay%s\ax for: \ay%s', state.AdminPeerItem, state.AdminPeerName)
-                    end
-                end
-                ImGui.SameLine()
-                if ImGui.Button('Drop') then
-                    state.AdminPeerAction = 'drop'
-                    state.AdminPeerName = self:getPeerNameForIndex(adminPeerSelected)
-                    if state.AdminPeerName then
-                        print_msg('Drop observed property \ay%s\ax for: \ay%s', state.AdminPeerItem, state.AdminPeerName)
-                    end
-                end
-                ImGui.Separator()
-                ImGui.TextColored(1, 0, 0, 1, 'BEWARE!')
-                if ImGui.Button('Restart Boxhud and Reload DanNet') then
-                    mq.cmdf('/multiline | /dga %s /multiline ; /plugin dannet unload noauto; /timed 10 /plugin dannet load noauto ; | /lua stop boxhud | /timed 20 /lua run boxhud |', state.WindowStates[self.Name].PeerGroup)
-                end
-                ImGui.EndTabItem()
-            end
+        if ImGui.BeginTabItem('Actors') then
+            ImGui.Text('Peer group: '..state.WindowStates[self.Name].PeerGroup)
+            ImGui.Text('Run BoxHUD on each character to share properties.')
+            if ImGui.Button('Refresh Properties') then state.AdminPeerName = state.MyName end
+            ImGui.EndTabItem()
         end
 
         if ImGui.BeginTabItem('Configuration##'..self.Name) then
@@ -287,19 +251,8 @@ function WindowInput:draw(width, configPanel)
     ImGui.TextColored(1, 0, 1, 1, "Add New Window")
     ImGui.Separator()
     self.Name = helpers.DrawLabelAndTextInput('Name(*): ', '##newwindowname', self.Name, 'The name of the window to be added.')
-    if state.Settings['PeerSource'] == 'dannet' then
-        local peerGroupSelection = self.PeerGroup
-        if self.PeerGroup ~= 'all' and self.PeerGroup ~= 'zone' and self.PeerGroup ~= 'group' then
-            peerGroupSelection = 'other'
-        end
-        local currentSelection = peerGroupSelection
-        peerGroupSelection = helpers.DrawComboBox('Peer Group', peerGroupSelection, { 'all', 'group', 'zone', 'other' }, false)
-        if peerGroupSelection == 'other' then
-            if currentSelection ~= peerGroupSelection then self.PeerGroup = '' end
-            self.PeerGroup = helpers.DrawLabelAndTextInput('Enter a peer group name:', '##peergroup', self.PeerGroup, 'The DanNet Peer Group to source peers from. For a list of groups, use "/dnet info".')
-        else
-            self.PeerGroup = peerGroupSelection
-        end
+    if state.Settings['PeerSource'] == 'actors' then
+        self.PeerGroup = helpers.DrawComboBox('Peer Group', self.PeerGroup or 'zone', {'all', 'group', 'zone'}, false)
     end
 
     ImGui.Text('Tabs: ')

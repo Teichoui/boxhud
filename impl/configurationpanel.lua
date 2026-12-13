@@ -202,7 +202,7 @@ function ConfigurationPanel:drawLeftPaneWindow()
             ImGui.TableNextRow()
             ImGui.TableNextColumn()
             self:drawTabTreeSelector()
-            if state.PeerSource == 'dannet' then
+            if state.PeerSource == 'actors' then
                 ImGui.TableNextRow()
                 ImGui.TableNextColumn()
                 self:drawWindowTreeSelector()
@@ -397,10 +397,10 @@ end
 function ConfigurationPanel:drawInfo(width)
     ImGui.PushTextWrapPos(width-17)
     ImGui.Text('To get started with configuring boxhud, select an item from the menu on the left.')
-    ImGui.Text('Properties define the data members which will be either observed with MQ2DanNet, read from MQ2NetBots or read from Spawn data.')
+    ImGui.Text('Properties define the data members which will be either observed with Actors, read from MQ2NetBots or read from Spawn data.')
     ImGui.Text('Columns define how specific properties should be displayed.')
     ImGui.Text('Tabs define groupings of columns and will appear in the top tab bar.')
-    ImGui.Text('Windows define separate instances of the boxhud window to be displayed for different peer groups. (MQ2DanNet only)')
+    ImGui.Text('Windows define separate instances of the boxhud window to be displayed for different peer groups. (Actors only)')
     ImGui.PopTextWrapPos()
 end
 

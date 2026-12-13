@@ -15,6 +15,11 @@ local s = {}
 local settings_file = nil
 
 local function ValidateOptionalSettings()
+    state.Settings.Properties = state.Settings.Properties or {}
+    state.Settings.Tabs = state.Settings.Tabs or {}
+    if state.Settings.PeerSource == 'dannet' or not state.Settings.PeerSource then
+        state.Settings.PeerSource = 'actors'
+    end
     if not state.Settings['Windows'] then
         print_msg('No windows defined, adding default')
         state.Settings['Windows'] = {
@@ -23,9 +28,8 @@ local function ValidateOptionalSettings()
         for _,tab in ipairs(state.Settings['Tabs']) do
             table.insert(state.Settings['Windows']['default']['Tabs'], tab['Name'])
         end
-        if state.Settings['PeerSource'] and state.Settings['PeerSource'] == 'dannet' then
-            print_msg('Setting default window peer group to %s', state.Settings['DanNetPeerGroup'])
-            state.Settings['Windows']['default']['PeerGroup'] = state.Settings['DanNetPeerGroup']
+        if state.Settings['PeerSource'] == 'actors' then
+            state.Settings['Windows']['default']['PeerGroup'] = state.Settings['DanNetPeerGroup'] or 'zone'
         end
     else
         for name,window in pairs(state.Settings['Windows']) do
@@ -35,14 +39,14 @@ local function ValidateOptionalSettings()
     end
 
     if state.Settings['PeerSource'] then
-        if state.Settings['PeerSource'] ~= 'dannet' and  state.Settings['PeerSource'] ~= 'netbots' then
-            print_err('PeerSource must be either \'dannet\' or \'netbots\'')
+        if state.Settings['PeerSource'] ~= 'actors' and state.Settings['PeerSource'] ~= 'netbots' then
+            print_err('PeerSource must be either \'actors\' or \'netbots\'')
             return false
         end
         state.PeerSource = state.Settings['PeerSource']
     end
-    if state.PeerSource == 'dannet' then
-        state.IsUsingDanNet = true
+    if state.PeerSource == 'actors' then
+        state.IsUsingActors = true
         local classPropertyFound = false
         local levelPropertyFound = false
         for propName, propSettings in pairs(state.Settings['Properties']) do
@@ -149,6 +153,9 @@ local function ValidateSettings()
         valid,_ = tab:validate() and valid
         state.Settings['Tabs'][idx] = tab
     end
+    for _, window in pairs(state.Settings.Windows) do
+        valid = window:validate() and valid
+    end
     if not valid then
         print_err('Exiting due to invalid configuration. Review the output above.')
         mq.exit()
@@ -156,12 +163,6 @@ local function ValidateSettings()
 end
 
 s.LoadSettings = function(arg)
-    -- cleanup files
-    for file in lfs.dir(string.format('%s/boxhud/settings', mq.luaDir)) do
-        if file ~= '.' and file ~= '..' and file:find('boxhud%-settings%-.*%.lua') then
-            os.remove(string.format('%s/boxhud/settings/%s', mq.luaDir, file))
-        end
-    end
     settings_file = arg[1] or string.format('boxhud-settings-%s.lua', string.lower(mq.TLO.Me.Name()))
     local settings_path = string.format('%s/%s', mq.configDir, settings_file)
     local old_settings_path = string.format('%s/boxhud/settings/%s', mq.luaDir, settings_file)

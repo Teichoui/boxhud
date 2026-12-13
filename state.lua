@@ -8,7 +8,7 @@ local state = {
     Version = '2.9.0',
 
     -- Get name once at startup so we don't get name while dead or anything weird
-    MyName = mq.TLO.Me.CleanName(),
+    MyName = nil,
 
     -- Destination for content loaded from boxhud-settings.lua
     Settings = {},
@@ -19,15 +19,13 @@ local state = {
 
     -- Whether to anonymize data in the Name column
     Anonymize = false,
-    -- Temporary storage for mq.cmd to be executed in main loop from a UI button
-    StoredCommand = nil,
-    -- Temporary storage for DanNet observer admin tasks to be performed in main loop
+    -- Commands queued for execution in the main loop
+    CommandQueue = {},
+    -- Temporary storage for Actor refresh requests
     AdminPeerName = nil,
-    AdminAction = nil,
-    AdminPeerItem = '',
 
     -- Default peer source
-    PeerSource = 'dannet',
+    PeerSource = 'actors',
     -- Default observed property to use to determine characters class
     ClassVar = 'Me.Class.ShortName',
     -- Default observer polling interval (0.25 seconds)
@@ -35,7 +33,7 @@ local state = {
     -- Default stale observed data timeout (60 seconds)
     StaleDataTimeout = 60,
 
-    IsUsingDanNet = false,
+    IsUsingActors = true,
     IsUsingNetBots = false,
 }
 

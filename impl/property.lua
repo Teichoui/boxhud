@@ -31,6 +31,7 @@ end
 function PropertyInput:fromProperty(property)
     local o = PropertyInput()
     o.Name = property.Name
+    o.Inverse = property.Inverse == true
     if property['Type'] == 'Observed' then
         o.Type = 1
         o.DependsOnName = property['DependsOnName'] or ''
@@ -49,7 +50,7 @@ function PropertyInput:draw(width, configPanel)
     ImGui.Separator()
     ImGui.Text('Type: ')
     ImGui.SameLine()
-    helpers.HelpMarker('The source of the property value.\n\'Observed\' will get the value using MQ2DanNet.\n\'NetBots\' will get the value using MQ2NetBots.\n\'Spawn\' will get the value from the Spawn TLO.')
+    helpers.HelpMarker('Read Observed values through Actors, NetBots values through MQ2NetBots, or local Spawn values.')
     self.Type,_ = ImGui.RadioButton("Observed", self.Type, 1)
     ImGui.SameLine()
     self.Type,_ = ImGui.RadioButton("NetBots", self.Type, 2)

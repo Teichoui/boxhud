@@ -41,6 +41,11 @@ function Window:validate()
         print_err('[Window %s] %s', self.Name, message)
         return false, message
     end
+    if state.PeerSource == 'actors' and self.PeerGroup and self.PeerGroup ~= 'all' and self.PeerGroup ~= 'zone' and self.PeerGroup ~= 'group' then
+        message = 'Actors peer groups must be all, zone, or group; replace custom DanNet group names in settings.'
+        print_err('[Window %s] %s', self.Name, message)
+        return false, message
+    end
     if self.Tabs then
         if type(self.Tabs) == 'table' then
             for _,tab in ipairs(self.Tabs) do

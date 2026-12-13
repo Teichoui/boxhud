@@ -82,16 +82,6 @@ end
 
 -- Load required plugins
 utils.PluginCheck = function()
-    if state.IsUsingDanNet then
-        if not mq.TLO.Plugin('mq2dannet').IsLoaded() then
-            print_msg("Plugin \ayMQ2DanNet\ax is required. Loading it now.")
-            mq.cmd('/plugin mq2dannet noauto')
-        end
-        -- turn off fullname mode in DanNet
-        if mq.TLO.DanNet.FullNames() then
-            mq.cmd('/dnet fullnames off')
-        end
-    end
     if state.IsUsingNetBots then
         if not mq.TLO.Plugin('mq2eqbc').IsLoaded() then
             print_msg("Plugin \ayMQ2EQBC\ax is required. Loading it now.")
