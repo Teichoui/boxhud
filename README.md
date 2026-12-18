@@ -279,11 +279,12 @@ Windows include a name and a list of tabs to be shown on the window.
     }
 ```
 
-`PeerGroup` (MQ2DanNet only) chooses which toons the window shows. It can be:
-- `all` -- the DanNet all peer group
-- `zone` -- the peer group for the current zone
-- `group` -- the DanNet peer group of the EQ group of the character running the script
-- any other value is used as the name of a DanNet peer group. Use `/dnet info` to list the groups.
+`PeerGroup` chooses which toons the window shows. It can be:
+- `all`: every BoxHUD toon on the server
+- `zone`: toons in the same zone and instance
+- `group`: current group members, including yourself
+
+Omitted groups default to `zone`. Custom DanNet group names are not supported.
 
 Windows can be added, edited and deleted from the config tab.
 
