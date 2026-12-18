@@ -5,19 +5,6 @@ local comms = require 'utils.comms'
 
 local mq = require 'mq'
 
-function Character:shouldObserveProperty(propSettings)
-    if not propSettings.DependsOnName then return true end
-    local values = self.ActorValues or self.Properties or {}
-    local dependentValue = values[propSettings.DependsOnName]
-    if not dependentValue or dependentValue == '' or dependentValue == 'NULL' then return false end
-    if not propSettings.DependsOnValue or propSettings.DependsOnValue == '' then return true end
-    local matches = false
-    for expectedValue in tostring(propSettings.DependsOnValue):gmatch('[^,]+') do
-        if expectedValue:match('^%s*(.-)%s*$'):lower() == tostring(dependentValue):lower() then matches = true end
-    end
-    return matches ~= (propSettings.Inverse == true)
-end
-
 -- lists of classes to check against for things like displaying mana % versus endurance %
 local casters = utils.Set { 'cleric', 'clr', 'druid', 'dru', 'shaman', 'shm', 'enchanter',
                       'enc', 'magician', 'mag', 'necromancer', 'nec', 'wizard', 'wiz' }

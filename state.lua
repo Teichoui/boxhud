@@ -31,7 +31,6 @@ local state = {
     -- Default stale observed data timeout (30 seconds)
     StaleDataTimeout = 30,
 
-    IsUsingActors = true,
     IsUsingNetBots = false,
     NetBotsCheckPending = false,
 }

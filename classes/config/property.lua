@@ -49,7 +49,6 @@ function Property:validate()
                 print_err(message)
                 return false, message
             end
-            state.IsUsingActors = true
         elseif self.Type == 'Spawn' then
             if self.FromIDProperty and not state.Settings['Properties'][self.FromIDProperty] then
                 message = string.format(

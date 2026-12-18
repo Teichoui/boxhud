@@ -188,7 +188,7 @@ function Window:drawTabs()
             end
         end
 
-        if ImGui.BeginTabItem('Actors') then
+        if state.PeerSource == 'actors' and ImGui.BeginTabItem('Actors') then
             ImGui.Text('Toon group: '..state.WindowStates[self.Name].PeerGroup)
             ImGui.Text('Run BoxHUD on each character to share properties.')
             if ImGui.Button('Refresh Properties') then comms.requestRefresh() end

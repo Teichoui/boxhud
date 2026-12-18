@@ -15,7 +15,6 @@ local mq = require 'mq'
 local s = {}
 local settings_file = nil
 local FOLDER = 'boxhud'
-local SETTINGS_PREFIX = 'boxhud-settings'
 
 local function ValidateOptionalSettings()
     state.Settings.Properties = state.Settings.Properties or {}
@@ -51,7 +50,6 @@ local function ValidateOptionalSettings()
     end
 
     if state.PeerSource == 'actors' then
-        state.IsUsingActors = true
         local classPropertyFound = false
         local levelPropertyFound = false
         for propName, propSettings in pairs(state.Settings['Properties']) do

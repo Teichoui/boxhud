@@ -5,7 +5,6 @@ local definitions = {
     Distance3D = { Type = 'Spawn', FromIDProperty = 'Target.ID', },
 }
 support.state.Settings.Properties = definitions
-character.Observers['Target.ID'] = true
 character.ActorValues = { ['Target.ID'] = '55', }
 support.observed['Target.ID'] = '55'
 support.mq.TLO.Spawn = function(search)

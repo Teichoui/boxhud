@@ -60,7 +60,6 @@ local arg = {...}
 
 -- GUI Control variables
 local openGUI = true
-local shouldDrawGUI = true
 local terminate = false
 -- Per window runtime state, so closing or docking one window does not affect the others
 local windowOpen = {}
@@ -103,7 +102,8 @@ local HUDGUI = function()
                 if window.OverrideWindowName then
                     windowName =  windowVisibleName
                 end
-                windowOpen[window.Name], shouldDrawGUI = ImGui.Begin(windowName, windowOpen[window.Name], flags)
+                local open, shouldDrawGUI = ImGui.Begin(windowName, windowOpen[window.Name], flags)
+                windowOpen[window.Name] = open
                 if shouldDrawGUI then
                     windowDocked[window.Name] = ImGui.IsWindowDocked()
                     local curWidth = ImGui.GetWindowWidth()
@@ -183,7 +183,6 @@ local function SetupBindings()
     end)
     mq.bind('/boxhudend', function()
         mq.imgui.destroy('BOXHUDUI')
-        shouldDrawGUI = false
         terminate = true
     end)
     mq.bind('/bhadmin', Admin)
@@ -200,7 +199,6 @@ local function CheckGameState()
     if mq.TLO.MacroQuest.GameState() ~= 'INGAME' then
         print_err('\arNot in game, stopping boxhud.\ax')
         openGUI = false
-        shouldDrawGUI = false
         mq.imgui.destroy('BOXHUDUI')
         terminate = true
     end

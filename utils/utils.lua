@@ -64,17 +64,6 @@ utils.TitleCase = function(phrase)
     return result
 end
 
-utils.TableConcat = function(t1, t2)
-    local t = {}
-    for k,v in ipairs(t1) do
-        table.insert(t, v)
-    end
-    for k,v in ipairs(t2) do
-        table.insert(t, v)
-    end
-    return t
-end
-
 utils.TableKeys = function(values)
     local keys = {}
     for key in pairs(values) do table.insert(keys, key) end
@@ -111,19 +100,6 @@ end
 utils.getNetBots = function()
     if state.IsUsingNetBots and mq.TLO.Plugin('mq2netbots').IsLoaded() then return mq.TLO.NetBots end
     return nil
-end
-
-utils.GetZonePeerGroup = function()
-    local zoneName = mq.TLO.Zone.ShortName()
-    if zoneName:find('_') then
-        return string.format('zone_%s', zoneName)
-    else
-        return string.format('zone_%s_%s', mq.TLO.EverQuest.Server(), zoneName)
-    end
-end
-
-utils.GetGroupPeerGroup = function ()
-    return ('group_%s_%s'):format(mq.TLO.EverQuest.Server(), (mq.TLO.Group.Leader() or ''):lower())
 end
 
 utils.GetTabByName = function(tabName)

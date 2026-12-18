@@ -3,7 +3,6 @@ local character = support.Character('alice', nil)
 support.state.Settings.Properties = {
     ['Me.Class.ShortName'] = { Type = 'Observed', },
 }
-character.Observers['Me.Class.ShortName'] = true
 character.ActorValues = { ['Me.Class.ShortName'] = '', }
 support.observed['Me.Class.ShortName'] = ''
 character:updateCharacterProperties(100)
