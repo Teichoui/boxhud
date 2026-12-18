@@ -30,8 +30,8 @@ character:updateCharacterProperties(101, 'all')
 assert(character.Properties.PctMana == nil)
 support.mq.TLO.NetBots = setmetatable({Client = function() return 'Bob' end}, {
     __call = function(_, name)
-        if name ~= 'Bob' then return 'NULL' end
-        return {PctMana = function() return 42 end, Class = 'WAR', TargetID = function() return 55 end, InZone = function() return inZone end}
+        if name ~= 'Bob' then return {Name = function() return nil end} end
+        return {Name = function() return 'Bob' end, PctMana = function() return 42 end, Class = 'WAR', TargetID = function() return 55 end, InZone = function() return inZone end}
     end,
 })
 window:refreshPeers()

@@ -270,7 +270,7 @@ function Character:updateCharacterProperties(currTime, peerGroup)
         or actorZone ~= nil and actorZone == mq.TLO.Zone.ID() and actorInstance == (mq.TLO.Me.Instance() or 0))
     local netBots = utils.getNetBots()
     local netBot = netBots and netBots(utils.TitleCase(self.Name))
-    if netBot == 'NULL' then netBot = nil end
+    if netBot and not netBot.Name() then netBot = nil end
     local propertyNames = utils.TableKeys(state.Settings.Properties)
     -- Fill in data from this toons observed properties
     for _, propName in ipairs(propertyNames) do
