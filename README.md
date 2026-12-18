@@ -131,7 +131,7 @@ Characters that stop publishing are removed after `StaleDataTimeout` (30 seconds
 # Configuration
 Settings are stored in the MQ config directory as `boxhud-settings-charactername.lua`. On first start, defaults from `boxhud/settings/boxhud-settings.lua` are copied there. A settings filename can also be supplied as `/lua run boxhud custom-settings.lua`.
 
-Existing settings in `lua/boxhud/settings` are copied to config when no config copy exists; the original is retained. Existing `PeerSource='dannet'` settings are translated to `actors` in memory and persisted the next time settings are saved. `Observed` properties keep their existing names and configuration format.
+Existing settings in `lua/boxhud/settings` are copied to config when no config copy exists; the original is retained. Existing `PeerSource='dannet'` settings run as `actors`, and the file keeps `dannet` when settings are saved. `Observed` properties keep their existing names and configuration format.
 
 Boxhud configuration is broken up into 4 main sections: Properties, Columns, Tabs and Windows.
 

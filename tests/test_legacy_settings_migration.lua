@@ -4,6 +4,7 @@ local files = {
 local deletedPaths = {}
 local copiedPaths = {}
 local loadedLegacy = false
+local pickled = nil
 local configuration = {
     PeerSource = 'dannet',
     DanNetPeerGroup = 'zone',
@@ -17,6 +18,7 @@ package.preload['mq'] = function()
         luaDir = 'lua',
         configDir = 'config',
         exit = function() error('Unexpected mq.exit') end,
+        pickle = function(_, value) pickled = value end,
     }
 end
 package.preload['lfs'] = function()
@@ -61,3 +63,6 @@ assert(#deletedPaths == 0, 'Loading settings must not delete legacy settings')
 local state = require('state')
 assert(state.StaleDataTimeout == 30, 'Settings that omit StaleDataTimeout must use the 30 second fallback')
 assert(state.Settings.Windows.default.PeerGroup == 'zone', 'A missing peer group must default to zone')
+assert(state.PeerSource == 'actors', 'A dannet PeerSource must run as actors')
+settings.SaveSettings()
+assert(pickled.PeerSource == 'dannet', 'Saving must keep the PeerSource the file had')

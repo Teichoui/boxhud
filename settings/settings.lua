@@ -19,8 +19,14 @@ local SETTINGS_PREFIX = 'boxhud-settings'
 local function ValidateOptionalSettings()
     state.Settings.Properties = state.Settings.Properties or {}
     state.Settings.Tabs = state.Settings.Tabs or {}
-    if state.Settings.PeerSource == 'dannet' or not state.Settings.PeerSource then
-        state.Settings.PeerSource = 'actors'
+    local peerSource = state.Settings['PeerSource']
+    if peerSource == nil or peerSource == 'dannet' or peerSource == 'actors' then
+        state.PeerSource = 'actors'
+    elseif peerSource == 'netbots' then
+        state.PeerSource = 'netbots'
+    else
+        print_err('PeerSource must be either \'actors\', \'dannet\' or \'netbots\'')
+        return false
     end
     if not state.Settings['Windows'] then
         print_msg('No windows defined, adding default')
@@ -30,7 +36,7 @@ local function ValidateOptionalSettings()
         for _,tab in ipairs(state.Settings['Tabs']) do
             table.insert(state.Settings['Windows']['default']['Tabs'], tab['Name'])
         end
-        if state.Settings['PeerSource'] == 'actors' then
+        if state.PeerSource == 'actors' then
             local defaultGroup = state.Settings['DanNetPeerGroup']
             if defaultGroup == '' then defaultGroup = nil end
             state.Settings['Windows']['default']['PeerGroup'] = defaultGroup or 'zone'
@@ -43,13 +49,6 @@ local function ValidateOptionalSettings()
         end
     end
 
-    if state.Settings['PeerSource'] then
-        if state.Settings['PeerSource'] ~= 'actors' and state.Settings['PeerSource'] ~= 'netbots' then
-            print_err('PeerSource must be either \'actors\' or \'netbots\'')
-            return false
-        end
-        state.PeerSource = state.Settings['PeerSource']
-    end
     if state.PeerSource == 'actors' then
         state.IsUsingActors = true
         local classPropertyFound = false

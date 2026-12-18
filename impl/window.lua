@@ -258,7 +258,7 @@ function WindowInput:draw(width, configPanel)
     ImGui.TextColored(1, 0, 1, 1, "Add New Window")
     ImGui.Separator()
     self.Name = helpers.DrawLabelAndTextInput('Name(*): ', '##newwindowname', self.Name, 'The name of the window to be added.')
-    if state.Settings['PeerSource'] == 'actors' then
+    if state.PeerSource == 'actors' then
         local peerGroup = self.PeerGroup
         if peerGroup == '' then peerGroup = nil end
         self.PeerGroup = helpers.DrawComboBox('Toon Group', peerGroup or 'zone', {'all', 'group', 'zone'}, false)
