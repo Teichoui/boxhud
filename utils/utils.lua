@@ -75,6 +75,12 @@ utils.TableConcat = function(t1, t2)
     return t
 end
 
+utils.TableKeys = function(values)
+    local keys = {}
+    for key in pairs(values) do table.insert(keys, key) end
+    return keys
+end
+
 utils.TableClone = function(org)
     return {unpack(org)}
 end

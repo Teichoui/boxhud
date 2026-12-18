@@ -271,9 +271,13 @@ function Character:updateCharacterProperties(currTime, peerGroup)
     local netBots = utils.getNetBots()
     local netBot = netBots and netBots(utils.TitleCase(self.Name))
     if netBot == 'NULL' then netBot = nil end
+    local propertyNames = utils.TableKeys(state.Settings.Properties)
     -- Fill in data from this toons observed properties
-    for propName, propSettings in pairs(state.Settings.Properties) do
-        if propSettings.Type == 'Observed' then
+    for _, propName in ipairs(propertyNames) do
+        local propSettings = state.Settings.Properties[propName]
+        if not propSettings then
+            properties[propName] = nil
+        elseif propSettings.Type == 'Observed' then
             properties[propName] = actorValues and actorValues[propName] or ''
         elseif propSettings.Type == 'NetBots' then
             -- tostring instead of ending with () because class returned a number instead of class string
@@ -290,8 +294,9 @@ function Character:updateCharacterProperties(currTime, peerGroup)
             end
         end
     end
-    for propName, propSettings in pairs(state.Settings.Properties) do
-        if propSettings.Type == 'Spawn' then
+    for _, propName in ipairs(propertyNames) do
+        local propSettings = state.Settings.Properties[propName]
+        if propSettings and propSettings.Type == 'Spawn' then
             if propSettings.FromIDProperty then
                 local source = state.Settings.Properties[propSettings.FromIDProperty]
                 local sourceId = tonumber(properties[propSettings.FromIDProperty])

@@ -193,12 +193,12 @@ function comms.tick()
     character.ActorUpdated = now
     state.Characters[myName] = character
     if not myServer then return end
-    local expired = {}
     snapshotSequence = snapshotSequence + 1
-    for name, subscription in pairs(subscriptions) do
-        if now - subscription.updated > math.max(15000, state.StaleDataTimeout * 1000) then
-            expired[name] = subscription
-        else
+    for _, name in ipairs(utils.TableKeys(subscriptions)) do
+        local subscription = subscriptions[name]
+        if subscription and now - subscription.updated > math.max(15000, state.StaleDataTimeout * 1000) then
+            subscriptions[name] = nil
+        elseif subscription then
             mailbox:send(subscription.address, {
                 protocol = 1, kind = 'state', session = mySession, recipientSession = subscription.session, sequence = snapshotSequence,
                 requestId = subscription.requestId, zone = character.ActorZone, instance = character.ActorInstance,
@@ -206,25 +206,13 @@ function comms.tick()
             })
         end
     end
-    for name, subscription in pairs(expired) do
-        if subscriptions[name] == subscription then subscriptions[name] = nil end
+    for _, name in ipairs(utils.TableKeys(superseded)) do
+        if superseded[name] and now > superseded[name].untilTime then superseded[name] = nil end
     end
-    local expiredSessions = {}
-    for name, blocked in pairs(superseded) do
-        if now > blocked.untilTime then expiredSessions[name] = blocked end
-    end
-    for name, blocked in pairs(expiredSessions) do
-        if superseded[name] == blocked then superseded[name] = nil end
-    end
-    local stale = {}
-    for name, peer in pairs(state.Characters) do
-        local updated = peer.ActorUpdated or peer.Properties and peer.Properties.lastUpdated and peer.Properties.lastUpdated * 1000
-        if updated and now - updated > state.StaleDataTimeout * 1000 then stale[name] = peer end
-    end
-    for name, peer in pairs(stale) do
-        if state.Characters[name] == peer and (not peer.ActorUpdated or now - peer.ActorUpdated > state.StaleDataTimeout * 1000) then
-            state.Characters[name] = nil
-        end
+    for _, name in ipairs(utils.TableKeys(state.Characters)) do
+        local peer = state.Characters[name]
+        local updated = peer and (peer.ActorUpdated or peer.Properties and peer.Properties.lastUpdated and peer.Properties.lastUpdated * 1000)
+        if updated and now - updated > state.StaleDataTimeout * 1000 then state.Characters[name] = nil end
     end
 end
 
@@ -239,8 +227,9 @@ function comms.getPeers(peerGroup)
     end
     local zone = mq.TLO.Zone.ID()
     local instance = mq.TLO.Me.Instance() or 0
-    for name, character in pairs(state.Characters) do
-        if character.ActorUpdated and mq.gettime() - character.ActorUpdated <= state.StaleDataTimeout * 1000 then
+    for _, name in ipairs(utils.TableKeys(state.Characters)) do
+        local character = state.Characters[name]
+        if character and character.ActorUpdated and mq.gettime() - character.ActorUpdated <= state.StaleDataTimeout * 1000 then
             if peerGroup == 'all' or peerGroup == 'group' and groupMembers[name]
                 or peerGroup == 'zone' and character.ActorZone == zone and character.ActorInstance == instance then
                 table.insert(peers, name)

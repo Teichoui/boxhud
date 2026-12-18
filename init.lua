@@ -230,24 +230,27 @@ local function main()
         end
         comms.processCommands()
         local currTime = mq.gettime() / 1000
-        for windowName,window in pairs(state.Settings.Windows) do
-            if not state.WindowStates[windowName] then
-                state.WindowStates[windowName] = WindowState(windowName, window.PeerGroup or 'zone', ConfigurationPanel(windowName))
-            end
-            local windowState = state.WindowStates[windowName]
-            local configPanel = windowState.ConfigPanel
-            if configPanel.SelectedItemType == 'addnewproperty' and configPanel.NewProperty then
-                configPanel.NewProperty:updateWarning()
-            end
-            windowState:refreshPeers()
-            if windowState.Peers then
-                for _, charName in pairs(windowState.Peers) do
-                    local char = state.Characters[charName]
-                    if char then
-                        char:updateCharacterProperties(currTime, window.PeerGroup)
-                    end
+        for _, windowName in ipairs(utils.TableKeys(state.Settings.Windows)) do
+            local window = state.Settings.Windows[windowName]
+            if window then
+                if not state.WindowStates[windowName] then
+                    state.WindowStates[windowName] = WindowState(windowName, window.PeerGroup or 'zone', ConfigurationPanel(windowName))
                 end
-                if windowState.SortByValue then windowState.PeersDirty = true end
+                local windowState = state.WindowStates[windowName]
+                local configPanel = windowState.ConfigPanel
+                if configPanel.SelectedItemType == 'addnewproperty' and configPanel.NewProperty then
+                    configPanel.NewProperty:updateWarning()
+                end
+                windowState:refreshPeers()
+                if windowState.Peers then
+                    for _, charName in ipairs(windowState.Peers) do
+                        local char = state.Characters[charName]
+                        if char then
+                            char:updateCharacterProperties(currTime, window.PeerGroup)
+                        end
+                    end
+                    if windowState.SortByValue then windowState.PeersDirty = true end
+                end
             end
         end
         mq.delay(state.RefreshInterval)
