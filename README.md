@@ -39,10 +39,22 @@ Toggle the window with:
 /boxhud
 ```
 
-Show help output:
+If a window was closed with its own close button, running `/boxhud` again brings all of the windows back.
+
+Show help output, or the running version:
 
 ```
 /bhhelp
+/bhversion
+```
+
+Admin commands. Admin mode hides the window, so it does not error while observers are being reset:
+
+```
+/bhadmin                  -- toggle admin mode
+/bhadmin reset all        -- reset the DanNet observers for all toons
+/bhadmin reset <name>     -- reset the DanNet observers for one toon (name is not case sensitive)
+/bhadmin anon             -- toggle showing class names instead of character names
 ```
 
 # Overview
@@ -159,6 +171,10 @@ Use dependency settings to avoid evaluating properties on characters that do not
 
 The example above would observe `CWTN.Mode` only on toons whose class is listed in `DependsOnValue`, which are the classes that have CWTN plugins available.
 
+`DependsOnValue` is a comma separated list, matched as plain text and ignoring case. Add `['Inverse']=true` to do the opposite, and observe the property only on toons whose value is **not** in the list.
+
+If an observer cannot be set for a toon, that toon's cell shows `ERR`, a message is printed, and boxhud tries again after 30 seconds. Using `Reset Obs` from the right click menu, the Admin tab, or `/bhadmin reset` retries right away.
+
 ### NetBots properties
 
 ```
@@ -256,10 +272,36 @@ Windows include a name and a list of tabs to be shown on the window.
 ```
     ['default'] = {
         Name='default',
+        PeerGroup='zone',
         Tabs={
             'General'
         }
     }
+```
+
+`PeerGroup` (MQ2DanNet only) chooses which toons the window shows. It can be:
+- `all` -- the DanNet all peer group
+- `zone` -- the peer group for the current zone
+- `group` -- the DanNet peer group of the EQ group of the character running the script
+- any other value is used as the name of a DanNet peer group. Use `/dnet info` to list the groups.
+
+Windows can be added, edited and deleted from the config tab.
+
+### Keeping characters of the same group together
+To sort characters by their EQ group, observe `Group.Leader`, add a column for it, and add that column to a tab. Clicking the column header sorts by it, and rows with the same group leader stay together:
+
+```
+  Properties = {
+    ['Group.Leader'] = { Name='Group.Leader', Type='Observed' }
+  }
+  Columns = {
+    ['Group'] = {
+      Name='Group',
+      Type='property',
+      Properties={all='Group.Leader'},
+      InZone=false
+    }
+  }
 ```
 
 Some other configuration options include:

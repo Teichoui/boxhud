@@ -26,11 +26,14 @@ end
 
 utils.CopyFile = function(source, dest)
     local f = io.open(source, 'r')
+    if not f then return false end
     local contents = f:read('*a')
     io.close(f)
     f = io.open(dest, 'w')
+    if not f then return false end
     f:write(contents)
     io.close(f)
+    return true
 end
 
 -- Split a string using the provided separator, | by default

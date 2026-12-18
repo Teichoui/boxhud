@@ -197,6 +197,8 @@ function Property:draw(configPanel)
                 state.Settings['Properties'][self.Name] = nil
                 settings.SaveSettings()
                 configPanel:clearSelection()
+            else
+                print_err('Cannot delete property \ay%s\ar, it is still used by a column or property', self.Name)
             end
         end
     end

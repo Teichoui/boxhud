@@ -48,9 +48,8 @@ local function SetText(value, thresholds, ascending, percentage, colColor, prett
         if thresholds ~= nil then
             local valueNum = tonumber(value)
             if valueNum == nil then
-                return
-            end
-            if #thresholds == 1 then
+                -- not a number (e.g. no value yet or 'ERR'): keep the default color but still show the text
+            elseif #thresholds == 1 then
                 if valueNum >= thresholds[1] then
                     if ascending then
                         col = state.Settings.Colors.High

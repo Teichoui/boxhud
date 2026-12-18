@@ -8,6 +8,7 @@ Settings file for boxhud.lua script.
 - DanNetPeerGroup:      Legacy default Actor peer group. Options:
   PeerGroup(deprecated)   - all: All BoxHUD peers on this server
                           - zone: The current zone and instance
+                          - group: Current group members, including yourself
                         
 - RefreshInterval:      Interval to poll observed data (separate from ImGui refresh rate)
 
@@ -51,7 +52,10 @@ Settings file for boxhud.lua script.
                           - DependsOnName: (string)  Name of observed property used to check whether this
                                                      observer should be added
                           - DependsOnValue: (string) Acceptable values of the depended upon property
-                                                     for this observer to be added
+                                                     for this observer to be added. A comma separated
+                                                     list, matched as plain text and ignoring case
+                          - Inverse: (boolean)       Set to true to add the observer only when the depended
+                                                     upon property is NOT one of the DependsOnValue values
 
 - SpawnProperties:      List of Spawn properties which are based on spawn data of the observed Me.ID
                         Properties:
