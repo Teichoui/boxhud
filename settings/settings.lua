@@ -189,21 +189,31 @@ s.LoadSettings = function(arg)
         state.Settings = assert(loadfile(settings_path))()
     elseif not arg[1] and utils.FileExists(characterPath) then
         print_msg('Copying config/%s to config/%s', characterFile, settings_file)
-        utils.CopyFile(characterPath, settings_path)
+        if not utils.CopyFile(characterPath, settings_path) then
+            print_err('Could not write config/%s, using config/%s', settings_file, characterFile)
+            settings_file = characterFile
+            settings_path = characterPath
+        end
         print_msg('Loading settings from file: %s', settings_file)
         state.Settings = assert(loadfile(settings_path))()
     elseif utils.FileExists(old_settings_path) then
         -- copy old settings to new location in boxhud folder
         print_msg('Moving lua/%s/settings/%s to config/%s', FOLDER, arg[1] or characterFile, settings_file)
-        utils.CopyFile(old_settings_path, settings_path)
-        print_msg('Loading settings from file: %s', settings_file)
-        state.Settings = assert(loadfile(settings_path))()
+        if utils.CopyFile(old_settings_path, settings_path) then
+            print_msg('Loading settings from file: %s', settings_file)
+            state.Settings = assert(loadfile(settings_path))()
+        else
+            print_err('Could not write config/%s, loading lua/%s/settings/%s', settings_file, FOLDER, arg[1] or characterFile)
+            state.Settings = assert(loadfile(old_settings_path))()
+        end
     else
         print_msg('Loading default settings from file: boxhud-settings')
         -- Default settings
         state.Settings = require(FOLDER..'.settings.boxhud-settings')
         -- Copy defaults into toon specific settings
-        utils.CopyFile(default_settings_path, settings_path)
+        if not utils.CopyFile(default_settings_path, settings_path) then
+            print_err('Could not write config/%s', settings_file)
+        end
     end
 
     ValidateSettings()
