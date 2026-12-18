@@ -321,32 +321,48 @@ function comms.queueCommand(command, character)
     table.insert(state.CommandQueue, {command = command, character = character, generation = sessionGeneration, queuedAt = mq.gettime()})
 end
 
+local function sendCommand(target, command, generation)
+    local name = target:lower()
+    local peer = state.Characters[name]
+    if myServer and peer and activeSession(name, peer.ActorSession) then
+        if peer.ActorGeneration <= generation then
+            mailbox:send(address(target), {protocol = 2, kind = 'command', session = mySession, recipientSession = peer.ActorSession, command = command}, function(status)
+                if status ~= 0 then print_err('Command to \ay%s\ar was not delivered (status %d)', target, status) end
+            end)
+        else
+            print_err('No active BoxHUD actor for %s', target)
+        end
+    elseif mq.TLO.Plugin('mq2dannet').IsLoaded() then
+        mq.cmdf('/noparse /dex %s %s', target, command)
+    elseif mq.TLO.Plugin('mq2eqbc').IsLoaded() then
+        mq.cmdf('/noparse /bct %s %s', target, (command:gsub('^/*', '//', 1)))
+    else
+        print_err('No active BoxHUD actor for %s', target)
+    end
+end
+
 function comms.processCommands()
     local commands = state.CommandQueue
     state.CommandQueue = {}
     for _, action in ipairs(commands) do
         if mq.gettime() - action.queuedAt <= state.StaleDataTimeout * 1000 and (not action.sender or activeSession(action.sender, action.session)) then
             local command, noParseCount = action.command:gsub('^/[Nn][Oo][Pp][Aa][Rr][Ss][Ee]%s+', '', 1)
-            if noParseCount == 0 then command = mq.parse(command) end
             local target = action.character
-            if not target or sameText(target, state.MyName) then
-                local recipient, body = command:match('^/[Dd][Ee][Xx]%s+(%S+)%s+(.+)$')
-                target = recipient and (recipient:match('^"(.+)"$') or recipient)
-                command = body or command
-            end
-            if target and not sameText(target, state.MyName) then
-                local name = target:lower()
-                local peer = state.Characters[name]
-                if myServer and peer and activeSession(name, peer.ActorSession) and peer.ActorGeneration <= action.generation then
-                    mailbox:send(address(target), {protocol = 2, kind = 'command', session = mySession, recipientSession = peer.ActorSession, command = command}, function(status)
-                        if status ~= 0 then print_err('Command to \ay%s\ar was not delivered (status %d)', target, status) end
-                    end)
-                else
-                    print_err('No active BoxHUD actor for %s', target)
-                end
+            if target and sameText(target, state.MyName) then target = nil end
+            if not target and not command:match('^/[Dd][Ee][Xx]%s') then
+                mq.cmd(action.command)
             else
-                if noParseCount > 0 and not target then command = action.command end
-                mq.cmd(command)
+                if noParseCount == 0 then command = mq.parse(command) end
+                if not target then
+                    local recipient, body = command:match('^/[Dd][Ee][Xx]%s+(%S+)%s+(.+)$')
+                    target = recipient and (recipient:match('^"(.+)"$') or recipient)
+                    command = body or action.command
+                end
+                if target and not sameText(target, state.MyName) then
+                    sendCommand(target, command, action.generation)
+                else
+                    mq.cmd(command)
+                end
             end
         end
     end

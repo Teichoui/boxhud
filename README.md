@@ -307,7 +307,7 @@ To sort characters by their EQ group, observe `Group.Leader`, add a column for i
 Some other configuration options include:
 
 ## PeerSource
-Use **actors** (default) or **netbots**. Actors discovery includes characters running this script on the same server. NetBots discovery remains optional; Observed values and remote commands still require BoxHUD on the receiving character.
+Use **actors** (default) or **netbots**. Actors discovery includes characters running this script on the same server. NetBots discovery remains optional; Observed values still require BoxHUD on the receiving character. Commands to a toon without BoxHUD are sent with `/dex` if MQ2DanNet is loaded, otherwise with `/bct` if MQ2EQBC is loaded.
 
 ## Window PeerGroup
 Use **all** for every current BoxHUD toon on the server, **zone** for the same zone and instance, or **group** for current group members including yourself. Omitted groups default to **zone**. Legacy `DanNetPeerGroup` is accepted for the default window. Custom DanNet group names are unsupported and must be replaced with one of these groups before startup.

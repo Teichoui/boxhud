@@ -12,7 +12,7 @@ function support.roundtrip(value)
 end
 
 function support.newClient(name, definitions, values)
-    local client = { name = name, values = values, commands = {}, zone = 10, instance = 0, groupMembers = {}, }
+    local client = { name = name, values = values, commands = {}, plugins = {}, zone = 10, instance = 0, groupMembers = {}, }
     client.groupMembers[1] = name == 'Alice' and 'Bob' or 'Alice'
     client.state = {
         MyName = name,
@@ -29,8 +29,13 @@ function support.newClient(name, definitions, values)
             if property then return client.values[property] or 'NULL' end
             return (expression:gsub('%${Me.Name}', name):gsub('%${Target.CleanName}', client.values['Target.CleanName'] or 'NULL'))
         end,
-        cmd = function(command) table.insert(client.commands, command) end,
+        cmd = function(command)
+            if not command:lower():find('^/noparse') then command = client.mq.parse(command) end
+            table.insert(client.commands, command)
+        end,
+        cmdf = function(command, ...) client.mq.cmd(string.format(command, ...)) end,
         TLO = {
+            Plugin = function(pluginName) return { IsLoaded = function() return client.plugins[pluginName] == true end, } end,
             EverQuest = { Server = function() return 'test' end, PID = function() return name == 'Alice' and 1 or 2 end, },
             Zone = { ID = function() return client.zone end, },
             Me = { Instance = function() return client.instance end, },
