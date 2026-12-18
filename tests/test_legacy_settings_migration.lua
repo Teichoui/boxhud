@@ -14,7 +14,10 @@ local configuration = {
 }
 package.preload['mq'] = function()
     return {
-        TLO = { Me = { CleanName = function() return 'Alice' end, Name = function() return 'Alice' end, }, },
+        TLO = {
+            Me = { CleanName = function() return 'Alice' end, Name = function() return 'Alice' end, },
+            EverQuest = { Server = function() return 'Test' end, },
+        },
         luaDir = 'lua',
         configDir = 'config',
         exit = function() error('Unexpected mq.exit') end,
@@ -59,7 +62,7 @@ local settings = require('settings.settings')
 settings.LoadSettings({})
 assert(loadedLegacy, 'Legacy per-character settings must load')
 assert(#copiedPaths == 1, 'Legacy settings must copy into the config directory')
-assert(files['config/boxhud-settings-alice.lua'], 'Migrated settings must remain in config')
+assert(files['config/boxhud-settings-test-alice.lua'], 'Migrated settings must remain in config under the server and character name')
 assert(#deletedPaths == 0, 'Loading settings must not delete legacy settings')
 local state = require('state')
 assert(state.StaleDataTimeout == 30, 'Settings that omit StaleDataTimeout must use the 30 second fallback')
@@ -67,3 +70,12 @@ assert(state.Settings.Windows.default.PeerGroup == 'zone', 'A missing peer group
 assert(state.PeerSource == 'actors', 'A dannet PeerSource must run as actors')
 settings.SaveSettings()
 assert(pickled.PeerSource == 'dannet', 'Saving must keep the PeerSource the file had')
+files = { ['config/boxhud-settings-alice.lua'] = true, }
+copiedPaths = {}
+settings.LoadSettings({})
+assert(#copiedPaths == 1 and copiedPaths[1][1] == 'config/boxhud-settings-alice.lua' and copiedPaths[1][2] == 'config/boxhud-settings-test-alice.lua',
+    'Settings saved under the character name alone must be copied to the server and character name')
+assert(files['config/boxhud-settings-alice.lua'] and #deletedPaths == 0, 'The character-only settings file must be kept')
+copiedPaths = {}
+settings.LoadSettings({})
+assert(#copiedPaths == 0, 'An existing server and character settings file must be used as is')

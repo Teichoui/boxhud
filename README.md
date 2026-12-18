@@ -129,7 +129,7 @@ Finding other toons can take up to five seconds. Each character samples requeste
 Characters that stop publishing are removed after `StaleDataTimeout` (30 seconds by default). Closing the HUD window keeps publishing; `/boxhud` reopens it.
 
 # Configuration
-Settings are stored in the MQ config directory as `boxhud-settings-charactername.lua`. On first start, defaults from `boxhud/settings/boxhud-settings.lua` are copied there. A settings filename can also be supplied as `/lua run boxhud custom-settings.lua`.
+Settings are stored in the MQ config directory as `boxhud-settings-server-charactername.lua`, using the server short name. An existing `boxhud-settings-charactername.lua` is copied to the new name on first start and kept. Otherwise, on first start, defaults from `boxhud/settings/boxhud-settings.lua` are copied there. A settings filename can also be supplied as `/lua run boxhud custom-settings.lua`.
 
 Existing settings in `lua/boxhud/settings` are copied to config when no config copy exists; the original is retained. Existing `PeerSource='dannet'` settings run as `actors`, and the file keeps `dannet` when settings are saved. `Observed` properties keep their existing names and configuration format.
 

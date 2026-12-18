@@ -169,17 +169,24 @@ local function ValidateSettings()
 end
 
 s.LoadSettings = function(arg)
-    settings_file = arg[1] or string.format('boxhud-settings-%s.lua', string.lower(mq.TLO.Me.Name()))
+    local characterFile = string.format('boxhud-settings-%s.lua', string.lower(mq.TLO.Me.Name()))
+    settings_file = arg[1] or string.format('boxhud-settings-%s-%s.lua', string.lower(mq.TLO.EverQuest.Server()), string.lower(mq.TLO.Me.Name()))
     local settings_path = string.format('%s/%s', mq.configDir, settings_file)
-    local old_settings_path = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, settings_file)
+    local characterPath = string.format('%s/%s', mq.configDir, characterFile)
+    local old_settings_path = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, arg[1] or characterFile)
     local default_settings_path = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, 'boxhud-settings.lua')
 
     if utils.FileExists(settings_path) then
         print_msg('Loading settings from file: %s', settings_file)
         state.Settings = assert(loadfile(settings_path))()
+    elseif not arg[1] and utils.FileExists(characterPath) then
+        print_msg('Copying config/%s to config/%s', characterFile, settings_file)
+        utils.CopyFile(characterPath, settings_path)
+        print_msg('Loading settings from file: %s', settings_file)
+        state.Settings = assert(loadfile(settings_path))()
     elseif utils.FileExists(old_settings_path) then
         -- copy old settings to new location in boxhud folder
-        print_msg('Moving lua/%s/settings/%s to config/%s', FOLDER, settings_file, settings_file)
+        print_msg('Moving lua/%s/settings/%s to config/%s', FOLDER, arg[1] or characterFile, settings_file)
         utils.CopyFile(old_settings_path, settings_path)
         print_msg('Loading settings from file: %s', settings_file)
         state.Settings = assert(loadfile(settings_path))()
