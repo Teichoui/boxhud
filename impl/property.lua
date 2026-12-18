@@ -45,6 +45,33 @@ function PropertyInput:fromProperty(property)
     return o
 end
 
+function PropertyInput:updateWarning()
+    if not self.showsavewarning then return end
+    local propertyName = self.Name
+    local propertyType = self.Type
+    local warningText = nil
+    if propertyType == 1 then
+        local prefix = propertyName:gsub('%..*', ''):gsub('%[.*', '')
+        local suffix = propertyName:gsub('.*%.', '')
+        if not mq.TLO[prefix] then
+            warningText = string.format('TLO "%s" doesn\'t look familiar.', prefix)
+        elseif suffix ~= prefix and not mq.TLO[prefix][suffix] then
+            warningText = string.format('"%s" TLO Member "%s" doesn\'t look familiar', prefix, suffix)
+        end
+    elseif propertyType == 2 then
+        if not mq.TLO['NetBots'] or not mq.TLO['NetBots'][propertyName] then
+            warningText = string.format('"NetBots" TLO Member "%s" doesn\'t look familiar.', propertyName)
+        end
+    elseif propertyType == 3 then
+        if not mq.TLO['Spawn'][propertyName] then
+            warningText = string.format('"Spawn" TLO Member "%s" doesn\'t look familiar', propertyName)
+        end
+    end
+    self.warningName = propertyName
+    self.warningType = propertyType
+    self.warningText = warningText
+end
+
 function PropertyInput:draw(width, configPanel)
     ImGui.TextColored(1, 0, 1, 1, "Add New Property")
     ImGui.Separator()
@@ -72,17 +99,24 @@ function PropertyInput:draw(width, configPanel)
         self.FromIDProperty = helpers.DrawLabelAndTextInput('FromIDProperty: ', '##newpropfromid', self.FromIDProperty, 'Optional. The name of another property to use as the ID in the Spawn search. The property MUST return a Spawn ID.')
     end
     ImGui.Separator()
-    if self.savewarningname ~= self.Name then
+    if self.savewarningname ~= self.Name or self.saveWarningType ~= self.Type then
         self.showsavewarning = false
         self.savewarningname = ''
+        self.saveWarningType = nil
+        self.warningName = nil
+        self.warningType = nil
+        self.warningText = nil
     end
     if not self.showsavewarning then
         if ImGui.Button('Save##newprop'..configPanel.Name) then
             self.showsavewarning = true
             self.savewarningname = self.Name
+            self.saveWarningType = self.Type
         end
     else
-        if ImGui.Button('Confirm') then
+        local warningReady = self.warningName == self.Name and self.warningType == self.Type
+        ImGui.BeginDisabled(not warningReady)
+        if ImGui.Button('Confirm') and warningReady then
             local property = self:toProperty()
             local ok = false
             ok, self.Message = property:validate()
@@ -95,37 +129,20 @@ function PropertyInput:draw(width, configPanel)
             end
             self.showsavewarning = false
             self.savewarningname = ''
+            self.saveWarningType = nil
+        end
+        ImGui.EndDisabled()
+        ImGui.PushTextWrapPos(width-10)
+        if warningReady and self.warningText then
+            ImGui.TextColored(1, 1, 0, 1, self.warningText)
         end
         if self.Type == 1 then
-            local prefix,_ = self.Name:gsub('%..*', '')
-            prefix,_ = prefix:gsub('%[.*', '')
-            local suffix,_ = self.Name:gsub('.*%.', '')
-            ImGui.PushTextWrapPos(width-10)
-            if not mq.TLO[prefix] then
-                ImGui.TextColored(1, 1, 0, 1, string.format('TLO "%s" doesn\'t look familiar.', prefix))
-            elseif suffix ~= prefix and not mq.TLO[prefix][suffix] then
-                ImGui.TextColored(1, 1, 0, 1, string.format('"%s" TLO Member "%s" doesn\'t look familiar', prefix, suffix))
-            end
             if self.Name:find('%[') and not self.Name:find(']') then
                 ImGui.TextColored(1, 1, 0, 1, string.format('Mismatched [ ] in property "%s"', self.Name))
             end
-            ImGui.TextColored(1, 1, 0, 1, string.format('Are you sure you want to add property: %s', self.Name))
-            ImGui.PopTextWrapPos()
-        elseif self.Type == 2 then
-            ImGui.PushTextWrapPos(width-10)
-            if not mq.TLO['NetBots'] or not mq.TLO['NetBots'][self.Name] then
-                ImGui.TextColored(1, 1, 0, 1, string.format('"NetBots" TLO Member "%s" doesn\'t look familiar.', self.Name))
-            end
-            ImGui.TextColored(1, 1, 0, 1, string.format('Are you sure you want to add property: %s', self.Name))
-            ImGui.PopTextWrapPos()
-        elseif self.Type == 3 then
-            ImGui.PushTextWrapPos(width-10)
-            if not mq.TLO['Spawn'][self.Name] then
-                ImGui.TextColored(1, 1, 0, 1, string.format('"Spawn" TLO Member "%s" doesn\'t look familiar', self.Name))
-            end
-            ImGui.TextColored(1, 1, 0, 1, string.format('Are you sure you want to add property: %s', self.Name))
-            ImGui.PopTextWrapPos()
         end
+        ImGui.TextColored(1, 1, 0, 1, string.format('Are you sure you want to add property: %s', self.Name))
+        ImGui.PopTextWrapPos()
 
     end
     if not self.Valid then

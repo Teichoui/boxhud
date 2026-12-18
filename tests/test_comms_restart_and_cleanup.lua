@@ -10,6 +10,10 @@ for _, message in ipairs(support.messages) do
     if message.sender.character == 'Alice' and message.content.kind == 'state' then oldState = message.content end
 end
 local oldSession = bob.state.Characters.bob.ActorSession
+bob.comms.queueCommand('/echo previous', 'Alice')
+bob.comms.processCommands()
+assert(#alice.state.CommandQueue == 1)
+alice.comms.queueCommand('/dex Bob /echo old-target')
 bob.comms.stop()
 assert(bob.receive == nil, 'Stopping BoxHUD must unregister its actor')
 support.time = support.time + 1
@@ -18,6 +22,13 @@ support.connect(alice, restartedBob)
 assert(restartedBob.state.Characters.bob.ActorSession ~= oldSession, 'A rapid restart must produce a different run identity')
 assert(restartedBob.state.Characters.alice.ActorValues['Me.PctHPs'] == '95', 'A restarted peer must receive current remote data')
 assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '89', 'Peers must discover a rapid restart without waiting for stale expiry')
+alice.comms.processCommands()
+assert(#alice.commands == 0, 'A queued command from the previous run must be discarded')
+assert(#restartedBob.state.CommandQueue == 0, 'A pending click must not target the replacement run')
+restartedBob.comms.queueCommand('/echo current', 'Alice')
+restartedBob.comms.processCommands()
+alice.comms.processCommands()
+assert(alice.commands[1] == '/echo current')
 local currentSession = alice.state.Characters.bob.ActorSession
 alice.receive({sender = {server = 'test', character = 'Bob'}, content = oldSubscribe})
 assert(alice.state.Characters.bob and alice.state.Characters.bob.ActorSession == currentSession, 'A delayed subscribe from the previous run must not replace the current session')

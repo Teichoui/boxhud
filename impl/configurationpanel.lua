@@ -400,7 +400,7 @@ function ConfigurationPanel:drawInfo(width)
     ImGui.Text('Properties define the data members which will be either observed with Actors, read from MQ2NetBots or read from Spawn data.')
     ImGui.Text('Columns define how specific properties should be displayed.')
     ImGui.Text('Tabs define groupings of columns and will appear in the top tab bar.')
-    ImGui.Text('Windows define separate instances of the boxhud window to be displayed for different peer groups. (Actors only)')
+    ImGui.Text('Windows define separate instances of the boxhud window to be displayed for different groups of toons. (Actors only)')
     ImGui.PopTextWrapPos()
 end
 

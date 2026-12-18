@@ -35,6 +35,7 @@ local state = {
 
     IsUsingActors = true,
     IsUsingNetBots = false,
+    NetBotsCheckPending = false,
 }
 
 return state

@@ -194,7 +194,6 @@ local function main()
         return
     end
     settings.LoadSettings(arg)
-    utils.PluginCheck()
     comms.start()
     comms.tick()
     SetupBindings()
@@ -205,6 +204,7 @@ local function main()
     while not terminate do
         CheckGameState()
         if terminate then break end
+        utils.PluginCheck()
         comms.tick()
         if state.AdminPeerName then
             comms.requestRefresh()
@@ -216,14 +216,20 @@ local function main()
             if not state.WindowStates[windowName] then
                 state.WindowStates[windowName] = WindowState(windowName, window.PeerGroup or 'zone', ConfigurationPanel(windowName))
             end
-            state.WindowStates[windowName]:refreshPeers()
-            if state.WindowStates[windowName].Peers then
-                for _, charName in pairs(state.WindowStates[windowName].Peers) do
+            local windowState = state.WindowStates[windowName]
+            local configPanel = windowState.ConfigPanel
+            if configPanel.SelectedItemType == 'addnewproperty' and configPanel.NewProperty then
+                configPanel.NewProperty:updateWarning()
+            end
+            windowState:refreshPeers()
+            if windowState.Peers then
+                for _, charName in pairs(windowState.Peers) do
                     local char = state.Characters[charName]
                     if char then
                         char:updateCharacterProperties(currTime, window.PeerGroup)
                     end
                 end
+                if windowState.SortByValue then windowState.PeersDirty = true end
             end
         end
         mq.delay(state.RefreshInterval)

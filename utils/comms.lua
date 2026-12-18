@@ -12,6 +12,8 @@ local superseded = {}
 local requestedProperties = {}
 local requestId = ''
 local lastRequest = -5000
+local snapshotSequence = 0
+local sessionGeneration = 0
 
 local function sameText(left, right)
     return type(left) == 'string' and type(right) == 'string' and left:lower() == right:lower()
@@ -54,7 +56,7 @@ local function collect(properties, readExpression)
             shouldRead = dependentValue ~= ''
             if shouldRead and definition.DependsOnValue and definition.DependsOnValue ~= '' then
                 local matches = false
-                for expectedValue in definition.DependsOnValue:gmatch('[^,]+') do
+                for expectedValue in tostring(definition.DependsOnValue):gmatch('[^,]+') do
                     if expectedValue:match('^%s*(.-)%s*$'):lower() == dependentValue:lower() then matches = true end
                 end
                 shouldRead = matches ~= (definition.Inverse == true)
@@ -66,6 +68,11 @@ local function collect(properties, readExpression)
     end
     for name in pairs(properties) do readProperty(name) end
     return values
+end
+
+local function activeSession(name, session)
+    local character = state.Characters[name]
+    return session and character and character.ActorSession == session and mq.gettime() - character.ActorUpdated <= state.StaleDataTimeout * 1000
 end
 
 local function receive(message)
@@ -97,10 +104,24 @@ local function receive(message)
         elseif not previous or now - previous.updated > state.StaleDataTimeout * 1000 then
             lastRequest = -5000
         end
-        subscriptions[name] = {address = sender, properties = data.properties or {}, session = data.session, requestId = data.requestId, updated = now}
+        local lastSequence = previous and previous.session == data.session and previous.lastSequence or nil
+        if type(data.sequence) == 'number' then lastSequence = math.max(lastSequence or 0, data.sequence) end
+        subscriptions[name] = {
+            address = sender, properties = data.properties or {}, session = data.session, requestId = data.requestId, updated = now,
+            lastSequence = lastSequence,
+        }
     elseif data.kind == 'state' and data.recipientSession == mySession and data.requestId == requestId and (data.values == nil or type(data.values) == 'table') then
-        if subscriptions[name] and subscriptions[name].session ~= data.session then return end
+        local subscription = subscriptions[name]
+        if not subscription or subscription.session ~= data.session then return end
+        if mq.gettime() - subscription.updated > math.max(15000, state.StaleDataTimeout * 1000) then return end
+        if data.sequence ~= nil and type(data.sequence) ~= 'number' then return end
+        if subscription.lastSequence and (not data.sequence or data.sequence <= subscription.lastSequence) then return end
+        subscription.lastSequence = data.sequence
         local character = state.Characters[name] or Character(name, nil)
+        if character.ActorSession ~= data.session then
+            sessionGeneration = sessionGeneration + 1
+            character.ActorGeneration = sessionGeneration
+        end
         character.ActorValues = data.values or {}
         character.ActorZone = data.zone
         character.ActorInstance = data.instance
@@ -108,9 +129,8 @@ local function receive(message)
         character.ActorUpdated = mq.gettime()
         state.Characters[name] = character
     elseif data.kind == 'command' and data.recipientSession == mySession and type(data.command) == 'string' then
-        local character = state.Characters[name]
-        if character and character.ActorSession == data.session and mq.gettime() - character.ActorUpdated <= state.StaleDataTimeout * 1000 then
-            table.insert(state.CommandQueue, {command = data.command})
+        if activeSession(name, data.session) then
+            table.insert(state.CommandQueue, {command = data.command, sender = name, session = data.session, generation = sessionGeneration, queuedAt = mq.gettime()})
         end
     end
 end
@@ -144,7 +164,7 @@ function comms.tick()
     end
     requestedProperties = properties
     if myServer and now - lastRequest >= 5000 then
-        mailbox:send(address(), {protocol = 1, kind = 'subscribe', session = mySession, requestId = requestId, properties = requestedProperties})
+        mailbox:send(address(), {protocol = 1, kind = 'subscribe', session = mySession, sequence = snapshotSequence, requestId = requestId, properties = requestedProperties})
         lastRequest = now
     end
     local myName = state.MyName:lower()
@@ -162,24 +182,38 @@ function comms.tick()
     state.Characters[myName] = character
     if not myServer then return end
     local expired = {}
+    snapshotSequence = snapshotSequence + 1
     for name, subscription in pairs(subscriptions) do
         if now - subscription.updated > math.max(15000, state.StaleDataTimeout * 1000) then
-            table.insert(expired, name)
+            expired[name] = subscription
         else
             mailbox:send(subscription.address, {
-                protocol = 1, kind = 'state', session = mySession, recipientSession = subscription.session,
+                protocol = 1, kind = 'state', session = mySession, recipientSession = subscription.session, sequence = snapshotSequence,
                 requestId = subscription.requestId, zone = character.ActorZone, instance = character.ActorInstance,
                 values = collect(subscription.properties, readExpression),
             })
         end
     end
-    for _, name in ipairs(expired) do subscriptions[name] = nil end
+    for name, subscription in pairs(expired) do
+        if subscriptions[name] == subscription then subscriptions[name] = nil end
+    end
+    local expiredSessions = {}
+    for name, blocked in pairs(superseded) do
+        if now > blocked.untilTime then expiredSessions[name] = blocked end
+    end
+    for name, blocked in pairs(expiredSessions) do
+        if superseded[name] == blocked then superseded[name] = nil end
+    end
     local stale = {}
     for name, peer in pairs(state.Characters) do
         local updated = peer.ActorUpdated or peer.Properties and peer.Properties.lastUpdated and peer.Properties.lastUpdated * 1000
-        if updated and now - updated > state.StaleDataTimeout * 1000 then table.insert(stale, name) end
+        if updated and now - updated > state.StaleDataTimeout * 1000 then stale[name] = peer end
     end
-    for _, name in ipairs(stale) do state.Characters[name] = nil end
+    for name, peer in pairs(stale) do
+        if state.Characters[name] == peer and (not peer.ActorUpdated or now - peer.ActorUpdated > state.StaleDataTimeout * 1000) then
+            state.Characters[name] = nil
+        end
+    end
 end
 
 function comms.getPeers(peerGroup)
@@ -206,36 +240,32 @@ function comms.getPeers(peerGroup)
 end
 
 function comms.queueCommand(command, character)
-    table.insert(state.CommandQueue, {command = command, character = character})
+    table.insert(state.CommandQueue, {command = command, character = character, generation = sessionGeneration, queuedAt = mq.gettime()})
 end
 
 function comms.processCommands()
     local commands = state.CommandQueue
     state.CommandQueue = {}
     for _, action in ipairs(commands) do
-        local command = action.command
-        if action.character and not sameText(action.character, state.MyName) then
-            local peer = state.Characters[action.character:lower()]
-            if myServer and peer and peer.ActorSession and mq.gettime() - peer.ActorUpdated <= state.StaleDataTimeout * 1000 then
-                mailbox:send(address(action.character), {protocol = 1, kind = 'command', session = mySession, recipientSession = peer.ActorSession, command = command})
-            else
-                print_err('No active BoxHUD actor for %s', action.character)
+        if mq.gettime() - action.queuedAt <= state.StaleDataTimeout * 1000 and (not action.sender or activeSession(action.sender, action.session)) then
+            local command, noParseCount = action.command:gsub('^/[Nn][Oo][Pp][Aa][Rr][Ss][Ee]%s+', '', 1)
+            if noParseCount == 0 then command = mq.parse(command) end
+            local target = action.character
+            if not target or sameText(target, state.MyName) then
+                local recipient, body = command:match('^/[Dd][Ee][Xx]%s+(%S+)%s+(.+)$')
+                target = recipient and (recipient:match('^"(.+)"$') or recipient)
+                command = body or command
             end
-        else
-            local noParse = command:match('^/noparse%s+') ~= nil
-            command = command:gsub('^/noparse%s+', '', 1)
-            local target, remoteCommand = command:match('^/dex%s+(%S+)%s+(.+)$')
-            command = remoteCommand or command
-            if not noParse then command = mq.parse(command) end
             if target and not sameText(target, state.MyName) then
-                local peer = state.Characters[target:lower()]
-                if myServer and peer and peer.ActorSession and mq.gettime() - peer.ActorUpdated <= state.StaleDataTimeout * 1000 then
+                local name = target:lower()
+                local peer = state.Characters[name]
+                if myServer and peer and activeSession(name, peer.ActorSession) and peer.ActorGeneration <= action.generation then
                     mailbox:send(address(target), {protocol = 1, kind = 'command', session = mySession, recipientSession = peer.ActorSession, command = command})
                 else
                     print_err('No active BoxHUD actor for %s', target)
                 end
             else
-                if noParse and not target then command = '/noparse ' .. command end
+                if noParseCount > 0 and not target then command = action.command end
                 mq.cmd(command)
             end
         end

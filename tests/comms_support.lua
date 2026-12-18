@@ -26,7 +26,7 @@ function support.newClient(name, definitions, values)
         parse = function(expression)
             local property = expression:match('^%${(.-)}$')
             if property then return client.values[property] or 'NULL' end
-            return expression:gsub('%${Me.Name}', name)
+            return (expression:gsub('%${Me.Name}', name):gsub('%${Target.CleanName}', client.values['Target.CleanName'] or 'NULL'))
         end,
         cmd = function(command) table.insert(client.commands, command) end,
         TLO = {

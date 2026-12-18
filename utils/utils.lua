@@ -76,13 +76,18 @@ utils.TableClone = function(org)
     return {unpack(org)}
 end
 
-utils.DoTablesMatch = function(a, b)
-    return table.concat(a) == table.concat(b)
+utils.DoTablesMatch = function(leftPeers, rightPeers)
+    if #leftPeers ~= #rightPeers then return false end
+    for index, name in ipairs(leftPeers) do
+        if name ~= rightPeers[index] then return false end
+    end
+    return true
 end
 
 -- Load required plugins
 utils.PluginCheck = function()
-    if state.IsUsingNetBots then
+    if state.NetBotsCheckPending then
+        state.NetBotsCheckPending = false
         if not mq.TLO.Plugin('mq2eqbc').IsLoaded() then
             print_msg("Plugin \ayMQ2EQBC\ax is required. Loading it now.")
             mq.cmd('/plugin mq2eqbc noauto')
@@ -92,6 +97,11 @@ utils.PluginCheck = function()
             mq.cmd('/plugin mq2netbots noauto')
         end
     end
+end
+
+utils.getNetBots = function()
+    if state.IsUsingNetBots and mq.TLO.Plugin('mq2netbots').IsLoaded() then return mq.TLO.NetBots end
+    return nil
 end
 
 utils.GetZonePeerGroup = function()

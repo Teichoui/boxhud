@@ -14,7 +14,8 @@ function WindowState:refreshPeers()
     if state.PeerSource == 'actors' then
         t = comms.getPeers(self.PeerGroup)
     else
-        t = utils.Split(mq.TLO.NetBots.Client() or '', ' ')
+        local netBots = utils.getNetBots()
+        t = utils.Split(netBots and netBots.Client() or '', ' ')
         for index, name in ipairs(t) do t[index] = name:lower() end
         table.sort(t)
     end

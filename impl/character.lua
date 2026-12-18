@@ -12,7 +12,7 @@ function Character:shouldObserveProperty(propSettings)
     if not dependentValue or dependentValue == '' or dependentValue == 'NULL' then return false end
     if not propSettings.DependsOnValue or propSettings.DependsOnValue == '' then return true end
     local matches = false
-    for expectedValue in propSettings.DependsOnValue:gmatch('[^,]+') do
+    for expectedValue in tostring(propSettings.DependsOnValue):gmatch('[^,]+') do
         if expectedValue:match('^%s*(.-)%s*$'):lower() == tostring(dependentValue):lower() then matches = true end
     end
     return matches ~= (propSettings.Inverse == true)
@@ -163,7 +163,7 @@ function Character:drawContextMenu()
         self:drawCmdButton('TAdd##'..self.Name, '/taskadd %s')
 
         if ImGui.SmallButton("Refresh##"..self.Name) then
-            print_msg('Refreshing Actor properties for all peers')
+            print_msg('Refreshing Actor properties for all toons')
             ImGui.CloseCurrentPopup()
             state.AdminPeerName = self.Name
         end
@@ -172,7 +172,7 @@ function Character:drawContextMenu()
         local selected = false
         self.CommandInput, selected = ImGui.InputText("##input"..self.Name, self.CommandInput, ImGuiInputTextFlags.EnterReturnsTrue)
         if selected then
-            print_msg('Sending command to '..self:getDisplayName()..': '..self.CommandInput)
+            print_msg("Sending command to %s: %s", self:getDisplayName(), self.CommandInput)
             ImGui.CloseCurrentPopup()
             comms.queueCommand(self.CommandInput, self.Name)
             self.CommandInput = ''
@@ -265,31 +265,42 @@ function Character:updateCharacterProperties(currTime, peerGroup)
     properties['Me.Invis'] = charSpawnData.Invis()
     properties['Me.Type'] = self.SpawnType
 
-    local nameTitleCase = utils.TitleCase(self.Name)
-    for propName, propSettings in pairs(state.Settings.Properties) do
-        if propSettings.Type == 'Observed' then properties[propName] = self.ActorValues and self.ActorValues[propName] or '' end
-    end
+    local actorValues = self.ActorValues
+    local actorZone, actorInstance = self.ActorZone, self.ActorInstance
+    properties.BotInZone = spawnId > 0 and (not actorZone and not self.ActorSession
+        or actorZone ~= nil and actorZone == mq.TLO.Zone.ID() and actorInstance == (mq.TLO.Me.Instance() or 0))
+    local netBots = utils.getNetBots()
+    local netBot = netBots and netBots(utils.TitleCase(self.Name))
+    if netBot == 'NULL' then netBot = nil end
     -- Fill in data from this toons observed properties
     for propName, propSettings in pairs(state.Settings.Properties) do
         if propSettings.Type == 'Observed' then
-            properties[propName] = self.ActorValues and self.ActorValues[propName] or ''
+            properties[propName] = actorValues and actorValues[propName] or ''
         elseif propSettings.Type == 'NetBots' then
             -- tostring instead of ending with () because class returned a number instead of class string
-            if propName:find('Class') then
-                properties[propName] = tostring(mq.TLO.NetBots(nameTitleCase)[propName])
+            if not netBot then
+                properties[propName] = nil
+            elseif propName:find('Class') then
+                properties[propName] = tostring(netBot[propName])
             else
-                local tempValue = mq.TLO.NetBots(nameTitleCase)[propName]()
+                local tempValue = netBot[propName]()
                 if type(tempValue) == 'number' then
                     tempValue = string.format("%.2f", tempValue)
                 end
                 properties[propName] = tempValue
             end
-        elseif propSettings.Type == 'Spawn' then
+        end
+    end
+    for propName, propSettings in pairs(state.Settings.Properties) do
+        if propSettings.Type == 'Spawn' then
             if propSettings.FromIDProperty then
-                if state.Settings.Properties[propSettings.FromIDProperty].Type == 'NetBots' then
-                    properties[propSettings.FromIDProperty] = mq.TLO.NetBots(nameTitleCase)[propSettings.FromIDProperty]()
+                local source = state.Settings.Properties[propSettings.FromIDProperty]
+                local sourceId = tonumber(properties[propSettings.FromIDProperty])
+                properties[propName] = nil
+                if properties.BotInZone and sourceId and sourceId > 0 and source
+                    and (source.Type == 'Observed' or source.Type == 'NetBots' and netBot and netBot.InZone()) then
+                    properties[propName] = mq.TLO.Spawn('id '..sourceId)[propName]()
                 end
-                properties[propName] = mq.TLO.Spawn(string.format('id %s', properties[propSettings.FromIDProperty]))[propName]()
             else
                 local tempValue = charSpawnData[propName]()
                 if type(tempValue) == 'number' then
@@ -301,7 +312,6 @@ function Character:updateCharacterProperties(currTime, peerGroup)
         end
     end
 
-    properties.BotInZone = spawnId > 0 and (not self.ActorZone or self.ActorZone == mq.TLO.Zone.ID() and self.ActorInstance == (mq.TLO.Me.Instance() or 0))
     if properties['Me.Invis[1]'] == 'TRUE' then
         if type(properties['Me.Invis']) ~= 'number' then properties['Me.Invis'] = 0 end
         properties['Me.Invis'] = properties['Me.Invis'] + 1

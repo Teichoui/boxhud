@@ -7,9 +7,9 @@ A Lua / ImGui boxing HUD for EverQuest.
 - MQ
 - MQ2Lua
 - Actors routing through the MacroQuest launcher
-- MQ2EQBC+MQ2NetBots only when using optional NetBots properties or peer discovery
+- MQ2EQBC+MQ2NetBots only when using optional NetBots properties or discovering toons through NetBots
 
-Run BoxHUD on every character whose data or commands you want to use. For clients on other computers, configure the launcher Actors `NetworkPeers`; DanNet discovery is no longer used.
+Run BoxHUD on every character whose data or commands you want to use. MQ automatically discovers other computers on the same LAN. If they do not connect, configure `NetworkPeers` in MacroQuest.ini using their IPv4 addresses.
 
 # Installation
 
@@ -113,7 +113,7 @@ Configuration:
 
 ![](images/example-height-short.png)
 
-Peer discovery can take up to five seconds. Each character samples requested properties in its main loop and sends complete snapshots directly to its subscribers; clients can use different property configurations.
+Finding other toons can take up to five seconds. Each character samples requested properties in its main loop and sends complete snapshots directly to its subscribers; clients can use different property configurations.
 Characters that stop publishing are removed after `StaleDataTimeout` (30 seconds by default). Closing the HUD window keeps publishing; `/boxhud` reopens it.
 
 # Configuration
@@ -232,7 +232,7 @@ Each button column specifies the command to run on click, for example:
         },
 ```
 
-The button `Action` replaces `#botName#` with the row's character name. Existing `/dex #botName# <command>` actions are translated to addressed Actors commands without requiring DanNet. Other actions run locally. Expressions normally expand on the sending character; `/noparse /dex #botName# <command>` defers expansion to the receiving character. UI and incoming commands are queued for the main loop.
+The button `Action` replaces `#botName#` with the row's character name. Existing `/dex #botName# <command>` actions are translated to addressed Actors commands without requiring DanNet. Other actions run locally. Button and Send Command expressions normally expand on the sending toon. Use `/noparse /dex #botName# <command>` in a button or `/noparse <command>` in the popup to expand the command on the receiving toon. UI and incoming commands are queued for the main loop.
 
 ## Tabs
 Each tab includes a name and list of columns to be included in that tab, for example:
@@ -268,7 +268,7 @@ Some other configuration options include:
 Use **actors** (default) or **netbots**. Actors discovery includes characters running this script on the same server. NetBots discovery remains optional; Observed values and remote commands still require BoxHUD on the receiving character.
 
 ## Window PeerGroup
-Use **all** for every current BoxHUD peer on the server, **zone** for the same zone and instance, or **group** for current group members including yourself. Omitted groups default to **zone**. Legacy `DanNetPeerGroup` is accepted for the default window. Custom DanNet group names are unsupported and must be replaced with one of these groups before startup.
+Use **all** for every current BoxHUD toon on the server, **zone** for the same zone and instance, or **group** for current group members including yourself. Omitted groups default to **zone**. Legacy `DanNetPeerGroup` is accepted for the default window. Custom DanNet group names are unsupported and must be replaced with one of these groups before startup.
 
 ## RefreshInterval
 Configure the main-loop sampling delay in milliseconds. Used in `mq.delay()`.

@@ -33,6 +33,12 @@ function Property:validate()
                 print_err(message)
                 return false, message
             end
+            if type(self.DependsOnValue) == 'number' then self.DependsOnValue = tostring(self.DependsOnValue) end
+            if self.DependsOnValue ~= nil and type(self.DependsOnValue) ~= 'string' then
+                message = 'DependsOnValue must be a string or number.'
+                print_err('[Properties %s] %s', self.Name, message)
+                return false, message
+            end
             if self.DependsOnValue and not self.DependsOnName then
                 message = string.format('[Properties %s] \'DependsOnValue\' requires \'DependsOnName\' to also be set', self.Name)
                 print_err(message)
@@ -54,6 +60,7 @@ function Property:validate()
             end
         elseif self.Type == 'NetBots' then
             state.IsUsingNetBots = true
+            state.NetBotsCheckPending = true
         else
             message = string.format('[Properties %s] Property type not supported. Type=%s', self.Name, self.Type)
             print_err(message)

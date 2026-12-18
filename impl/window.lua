@@ -8,7 +8,6 @@ local state = require 'state'
 local settings = require 'settings.settings'
 local theme = utils.loadTheme()
 
-local adminPeerSelected = 0
 math.randomseed(os.time())
 local tableRandom = math.random(1,100)
 
@@ -86,7 +85,8 @@ function Window:drawTableTab(columns, tabName)
         ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
         local sort_specs = ImGui.TableGetSortSpecs()
         if sort_specs then
-            if sort_specs.SpecsDirty or state.WindowStates[self.Name].PeersDirty or self.SortDirty then
+            local windowState = state.WindowStates[self.Name]
+            if sort_specs.SpecsDirty or windowState.PeersDirty then
                 if #state.WindowStates[self.Name].Peers > 0 then
                     current_sort_specs = sort_specs
                     current_columns = columns
@@ -96,8 +96,8 @@ function Window:drawTableTab(columns, tabName)
                     current_columns = nil
                 end
                 sort_specs.SpecsDirty = false
-                self.SortDirty = true
-                state.WindowStates[self.Name].PeersDirty = false
+                windowState.SortByValue = sort_specs.SpecsCount > 1 or (sort_specs.SpecsCount == 1 and columns[sort_specs:Specs(1).ColumnUserID] ~= 'Name')
+                windowState.PeersDirty = false
             end
         end
 
@@ -144,10 +144,6 @@ function Window:drawTableTab(columns, tabName)
     end
 end
 
-function Window:getPeerNameForIndex(index)
-    return state.WindowStates[self.Name].Peers[index]
-end
-
 local icons = require('mq.icons')
 function Window:drawTabs()
     local lockedIcon = self.Locked and icons.FA_LOCK .. '##lock'..self.Name or icons.FA_UNLOCK .. '##lock'..self.Name
@@ -163,9 +159,10 @@ function Window:drawTabs()
         for _,tabName in ipairs(self.Tabs) do
             local tab = utils.GetTabByName(tabName)
             if ImGui.BeginTabItem(tab['Name']) then
-                if self.currentTab ~= tab.Name then
-                    self.SortDirty = true
-                    self.CurrentTab = tab.Name
+                local windowState = state.WindowStates[self.Name]
+                if windowState.CurrentTab ~= tab.Name then
+                    windowState.PeersDirty = true
+                    windowState.CurrentTab = tab.Name
                 end
                 if tab['Columns'] and #tab['Columns'] > 0 then
                     self:drawTableTab(tab['Columns'], tab['Name'])
@@ -178,7 +175,7 @@ function Window:drawTabs()
         end
 
         if ImGui.BeginTabItem('Actors') then
-            ImGui.Text('Peer group: '..state.WindowStates[self.Name].PeerGroup)
+            ImGui.Text('Toon group: '..state.WindowStates[self.Name].PeerGroup)
             ImGui.Text('Run BoxHUD on each character to share properties.')
             if ImGui.Button('Refresh Properties') then state.AdminPeerName = state.MyName end
             ImGui.EndTabItem()
@@ -254,7 +251,7 @@ function WindowInput:draw(width, configPanel)
     if state.Settings['PeerSource'] == 'actors' then
         local peerGroup = self.PeerGroup
         if peerGroup == '' then peerGroup = nil end
-        self.PeerGroup = helpers.DrawComboBox('Peer Group', peerGroup or 'zone', {'all', 'group', 'zone'}, false)
+        self.PeerGroup = helpers.DrawComboBox('Toon Group', peerGroup or 'zone', {'all', 'group', 'zone'}, false)
     end
 
     ImGui.Text('Tabs: ')
@@ -325,7 +322,7 @@ function Window:draw(configPanel)
             configPanel:clearSelection()
         end
     end
-    helpers.DrawLabelAndTextValue('Peer Group: ', self.PeerGroup)
+    helpers.DrawLabelAndTextValue('Toon Group: ', self.PeerGroup)
     ImGui.Text('Tabs:')
     if self.Tabs then
         for tabIdx,tab in ipairs(self.Tabs) do

@@ -23,6 +23,23 @@ bob.comms.processCommands()
 alice.comms.queueCommand('/echo local')
 alice.comms.processCommands()
 assert(alice.commands[1] == '/echo local')
+alice.values['Target.CleanName'] = 'Bob'
+local cases = {
+    {'/echo ${Me.Name}', 'Bob', '/echo Alice'},
+    {'/NoParse /echo ${Me.Name}', 'Bob', '/echo Bob'},
+    {'/dex ${Target.CleanName} /sit', nil, '/sit'},
+    {'/DEX Bob /echo KeepCase', nil, '/echo KeepCase'},
+    {'/dex "Bob" /echo ${Me.Name}', nil, '/echo Alice'},
+    {'/NoParse /DeX Bob /echo ${Me.Name}', nil, '/echo Bob'},
+}
+for _, commandCase in ipairs(cases) do
+    local count = #bob.commands
+    alice.comms.queueCommand(commandCase[1], commandCase[2])
+    alice.comms.processCommands()
+    assert(#bob.state.CommandQueue == 1, commandCase[1])
+    bob.comms.processCommands()
+    assert(#bob.commands == count + 1 and bob.commands[count + 1] == commandCase[3], commandCase[1])
+end
 local deliveredCommand = nil
 for _, message in ipairs(support.messages) do
     if message.sender.character == 'Alice' and message.content.kind == 'command' then deliveredCommand = message.content end
@@ -33,6 +50,11 @@ deliveredCommand.session = 'old-sender-run'
 bob.receive({sender = {server = 'test', character = 'Alice'}, content = deliveredCommand})
 assert(#bob.state.CommandQueue == 0, 'Commands from an old sender run must be ignored')
 deliveredCommand.session = oldSession
+bob.receive({sender = {server = 'test', character = 'Alice'}, content = deliveredCommand})
+assert(#bob.state.CommandQueue == 1)
+local executedCount = #bob.commands
 support.time = support.time + 30001
+bob.comms.processCommands()
+assert(#bob.commands == executedCount, 'A command must expire while waiting in the queue')
 bob.receive({sender = {server = 'test', character = 'Alice'}, content = deliveredCommand})
 assert(#bob.state.CommandQueue == 0, 'Commands from stale peers must be ignored')

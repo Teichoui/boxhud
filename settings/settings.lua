@@ -69,6 +69,7 @@ local function ValidateOptionalSettings()
         end
     elseif state.PeerSource == 'netbots' then
         state.IsUsingNetBots = true
+        state.NetBotsCheckPending = true
         if table.getn(state.Settings['Windows']) > 1 then
             print_err('NetBots only supports 1 window')
             return false

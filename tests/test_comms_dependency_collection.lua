@@ -14,3 +14,16 @@ bob.values['Me.Class.ShortName'] = 'WIZ'
 bob.comms.tick()
 assert(alice.state.Characters.bob.ActorValues['CWTN.Mode'] == '', 'Unsupported classes must not publish their CWTN property')
 assert(alice.state.Characters.bob.ActorValues['Custom.NonWar'] == 'must not be read')
+definitions['Target.ID'] = {Type = 'Observed'}
+definitions['Target.Name'] = {Name = 'Target.Name', Type = 'Observed', DependsOnName = 'Target.ID', DependsOnValue = 55}
+package.loaded.state = alice.state
+local property = require('classes.config.property')(definitions['Target.Name'])
+assert(property:validate() and property.DependsOnValue == '55')
+bob.values['Target.ID'] = '55'
+bob.values['Target.Name'] = 'Example'
+alice.comms.tick()
+bob.comms.tick()
+assert(alice.state.Characters.bob.ActorValues['Target.Name'] == 'Example')
+bob.values['Target.ID'] = '155'
+bob.comms.tick()
+assert(alice.state.Characters.bob.ActorValues['Target.Name'] == '')
