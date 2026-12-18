@@ -120,7 +120,9 @@ function Window:drawTableTab(columns, tabName)
                 local clipName = state.WindowStates[self.Name].SortedPeers[row_n+1]
                 local char = state.Characters[clipName]
                 if char and char.Properties then
+                    local stale = char.Stale
                     ImGui.PushID(clipName)
+                    if stale then ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0.5) end
                     ImGui.TableNextRow()
                     ImGui.TableNextColumn()
                     for i,columnName in ipairs(columns) do
@@ -139,6 +141,7 @@ function Window:drawTableTab(columns, tabName)
                             ImGui.TableNextColumn()
                         end
                     end
+                    if stale then ImGui.PopStyleVar(1) end
                     ImGui.PopID()
                 else
                     ImGui.TableNextRow()

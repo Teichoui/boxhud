@@ -46,16 +46,22 @@ function support.newClient(name, definitions, values)
         register = function(_, handler)
             client.receive = handler
             return {
-                send = function(_, address, content)
+                send = function(_, address, content, callback)
                     local sender = {server = 'test', character = name, script = 'boxhud', mailbox = 'boxhud'}
                     local decodedContent = support.roundtrip(content)
                     table.insert(support.messages, { sender = sender, address = address, content = decodedContent, })
                     if support.onSend then support.onSend(sender, address, decodedContent) end
+                    local delivered = false
                     for _, recipient in ipairs(support.clients) do
                         if recipient.receive and not support.dropKinds[content.kind] and (not address.character or address.character:lower() == recipient.name:lower()) then
-                            recipient.receive({ sender = sender, content = support.roundtrip(content), })
+                            delivered = true
+                            recipient.receive({
+                                sender = sender, content = support.roundtrip(content),
+                                reply = function(_, status) if callback then callback(status) end end,
+                            })
                         end
                     end
+                    if callback and not delivered then callback(-3) end
                 end,
                 unregister = function() client.receive = nil end,
             }

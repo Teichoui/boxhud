@@ -159,10 +159,17 @@ local function receive(message)
         character.ActorSession = data.session
         character.ActorUpdated = mq.gettime()
         state.Characters[name] = character
-    elseif data.kind == 'command' and data.recipientSession == mySession and type(data.command) == 'string' then
-        if activeSession(name, data.session) then
+    elseif data.kind == 'command' then
+        local accepted = data.recipientSession == mySession and type(data.command) == 'string' and activeSession(name, data.session)
+        if accepted then
             table.insert(state.CommandQueue, {command = data.command, sender = name, session = data.session, generation = sessionGeneration, queuedAt = mq.gettime()})
         end
+        message:reply(accepted and 0 or 1, {})
+    elseif data.kind == 'leave' then
+        local subscription = subscriptions[name]
+        if subscription and subscription.session == data.session then subscriptions[name] = nil end
+        local character = state.Characters[name]
+        if character and character.ActorSession == data.session then state.Characters[name] = nil end
     end
 end
 
@@ -331,7 +338,9 @@ function comms.processCommands()
                 local name = target:lower()
                 local peer = state.Characters[name]
                 if myServer and peer and activeSession(name, peer.ActorSession) and peer.ActorGeneration <= action.generation then
-                    mailbox:send(address(target), {protocol = 2, kind = 'command', session = mySession, recipientSession = peer.ActorSession, command = command})
+                    mailbox:send(address(target), {protocol = 2, kind = 'command', session = mySession, recipientSession = peer.ActorSession, command = command}, function(status)
+                        if status ~= 0 then print_err('Command to \ay%s\ar was not delivered (status %d)', target, status) end
+                    end)
                 else
                     print_err('No active BoxHUD actor for %s', target)
                 end
@@ -344,6 +353,7 @@ function comms.processCommands()
 end
 
 function comms.stop()
+    if mailbox and myServer then mailbox:send(address(), {protocol = 2, kind = 'leave', session = mySession}) end
     if mailbox then mailbox:unregister() end
     mailbox = nil
 end

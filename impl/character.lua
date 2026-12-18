@@ -325,6 +325,7 @@ function Character:updateCharacterProperties(currTime, peerGroup)
         properties['Me.Invis'] = properties['Me.Invis'] + 2
     end
     properties.lastUpdated = self.ActorUpdated and self.ActorUpdated / 1000 or currTime
+    self.Stale = self.ActorUpdated ~= nil and currTime * 1000 - self.ActorUpdated > 10000
     if properties[state.ClassVar] and properties[state.ClassVar] ~= '' then
         self.ClassName = properties[state.ClassVar]:lower()
     end
