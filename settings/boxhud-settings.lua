@@ -14,6 +14,7 @@ Settings file for boxhud.lua script.
 
 - StaleDataTimeout:     Number of seconds before removing stale observed data.
                         This applies to toons which have left the peer group (zoned, logged, etc.)
+                        Minimum 10, twice the 5 second full snapshot interval; smaller values are raised to 10.
 
 - Tabs:                 Describe the input to each tab to be displayed. 
                         Properties:

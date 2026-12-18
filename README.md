@@ -126,7 +126,7 @@ Configuration:
 ![](images/example-height-short.png)
 
 Finding other toons can take up to five seconds. Each character samples requested properties in its main loop and sends only changed values directly to its subscribers, with a full snapshot every 5 seconds; clients can use different property configurations.
-Characters that stop publishing are removed after `StaleDataTimeout` (30 seconds by default). Closing the HUD window keeps publishing; `/boxhud` reopens it.
+Characters that stop publishing are removed after `StaleDataTimeout` (30 seconds by default, 10 seconds minimum). Closing the HUD window keeps publishing; `/boxhud` reopens it.
 
 # Configuration
 Settings are stored in the MQ config directory as `boxhud-settings-server-charactername.lua`, using the server short name. An existing `boxhud-settings-charactername.lua` is copied to the new name on first start and kept. Otherwise, on first start, defaults from `boxhud/settings/boxhud-settings.lua` are copied there. A settings filename can also be supplied as `/lua run boxhud custom-settings.lua`.
@@ -317,7 +317,7 @@ Configure the main-loop sampling delay in milliseconds. Used in `mq.delay()`.
 **Default**: 250 (0.25 seconds)
 
 ## StaleDataTimeout
-Configure the time in seconds before entries without new snapshots are removed.
+Configure the time in seconds before entries without new snapshots are removed. Values below 10 seconds, twice the 5 second full snapshot interval, are raised to 10 so healthy toons are not removed between snapshots.
 **Default**: 30
 
 # Extra notes:

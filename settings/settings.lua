@@ -99,6 +99,10 @@ local function ValidateOptionalSettings()
     end
     if state.Settings['StaleDataTimeout'] and type(state.Settings['StaleDataTimeout']) == 'number' then
         state.StaleDataTimeout = state.Settings['StaleDataTimeout']
+        if state.StaleDataTimeout < 10 then
+            print_msg('StaleDataTimeout %s is below the 10 second minimum, using 10', state.StaleDataTimeout)
+            state.StaleDataTimeout = 10
+        end
     end
     if not state.Settings['Colors'] then
         state.Settings['Colors'] = {}
