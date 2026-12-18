@@ -27,7 +27,7 @@ pairs = function(values)
         if name then return name, definitions[name] end
     end
 end
-character:updateCharacterProperties(100, 'all')
+character:updateCharacterProperties(100)
 assert(tonumber(character.Properties.Distance3D) == 99, 'Spawn properties must use the current observed ID regardless of table iteration order')
 support.mq.TLO.Zone = {ID = function() return 10 end}
 support.mq.TLO.Me.Instance = function() return 1 end
@@ -39,20 +39,20 @@ support.mq.TLO.Spawn = function(search)
 end
 character.ActorZone = 10
 character.ActorInstance = 2
-character:updateCharacterProperties(101, 'all')
+character:updateCharacterProperties(101)
 assert(not character.Properties.BotInZone and character.Properties.Distance3D == nil and searches == 0)
 character.ActorZone = 11
 character.ActorInstance = 1
-character:updateCharacterProperties(102, 'group')
+character:updateCharacterProperties(102)
 assert(character.Properties.Distance3D == nil and searches == 0)
 character.ActorZone = 10
-character:updateCharacterProperties(103, 'all')
+character:updateCharacterProperties(103)
 assert(character.Properties.Distance3D == 99 and searches == 1)
 character.ActorValues['Target.ID'] = ''
-character:updateCharacterProperties(104, 'all')
+character:updateCharacterProperties(104)
 assert(character.Properties.Distance3D == nil and searches == 1)
 character.ActorValues['Target.ID'] = '55'
 character.ActorSession = 'active'
 character.ActorZone = nil
-character:updateCharacterProperties(105, 'all')
+character:updateCharacterProperties(105)
 assert(not character.Properties.BotInZone and character.Properties.Distance3D == nil and searches == 1)

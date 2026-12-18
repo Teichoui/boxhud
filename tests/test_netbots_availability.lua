@@ -17,7 +17,7 @@ for _, name in ipairs({'PctMana', 'TargetID', 'Class'}) do
 end
 state.Settings.Properties.Distance3D = {Type = 'Spawn', FromIDProperty = 'TargetID'}
 assert(#support.sentCommands == 0)
-character:updateCharacterProperties(100, 'all')
+character:updateCharacterProperties(100)
 assert(character.Properties.PctMana == nil and character.Properties.Distance3D == nil)
 utils.PluginCheck()
 utils.PluginCheck()
@@ -26,7 +26,7 @@ state.PeerSource = 'netbots'
 window:refreshPeers()
 assert(#window.Peers == 0)
 support.mq.TLO.Plugin = function() return {IsLoaded = function() return true end} end
-character:updateCharacterProperties(101, 'all')
+character:updateCharacterProperties(101)
 assert(character.Properties.PctMana == nil)
 support.mq.TLO.NetBots = setmetatable({Client = function() return 'Bob' end}, {
     __call = function(_, name)
@@ -36,17 +36,17 @@ support.mq.TLO.NetBots = setmetatable({Client = function() return 'Bob' end}, {
 })
 window:refreshPeers()
 assert(window.Peers[1] == 'bob')
-character:updateCharacterProperties(102, 'all')
+character:updateCharacterProperties(102)
 assert(character.Properties.PctMana == '42.00' and character.Properties.Class == 'WAR')
 assert(character.Properties.Distance3D == 10)
 local missing = support.Character('missing', nil)
-missing:updateCharacterProperties(102, 'all')
+missing:updateCharacterProperties(102)
 assert(missing.Properties.PctMana == nil and missing.Properties.Distance3D == nil)
 inZone = false
-character:updateCharacterProperties(103, 'all')
+character:updateCharacterProperties(103)
 assert(character.Properties.Distance3D == nil)
 support.mq.TLO.NetBots = nil
 window:refreshPeers()
-character:updateCharacterProperties(103, 'all')
+character:updateCharacterProperties(103)
 assert(#window.Peers == 0 and character.Properties.PctMana == nil and character.Properties.Class == nil)
 assert(character.Properties.TargetID == nil and character.Properties.Distance3D == nil)

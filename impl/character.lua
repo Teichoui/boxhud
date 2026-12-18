@@ -250,24 +250,27 @@ function Character:drawColumnButton(columnName, columnAction)
     end
 end
 
-function Character:updateCharacterProperties(currTime, peerGroup)
+function Character:updateCharacterProperties(currTime)
     if not self.Properties then self.Properties = {} end
     local properties = self.Properties
-    local charSpawnData = mq.TLO.Spawn('pc ='..self.Name)
-    if not charSpawnData() then
-        charSpawnData = mq.TLO.Spawn('pccorpse ="'..self.Name..'\'s Corpse"')
-    end
-    local spawnId = tonumber(charSpawnData.ID()) or 0
-    self.SpawnID = spawnId
-    self.SpawnType = charSpawnData.Type()
-    properties['Me.ID'] = spawnId
-    properties['Me.Invis'] = charSpawnData.Invis()
-    properties['Me.Type'] = self.SpawnType
-
     local actorValues = self.ActorValues
     local actorZone, actorInstance = self.ActorZone, self.ActorInstance
-    properties.BotInZone = spawnId > 0 and (not actorZone and not self.ActorSession
-        or actorZone ~= nil and actorZone == mq.TLO.Zone.ID() and actorInstance == (mq.TLO.Me.Instance() or 0))
+    local elsewhere = actorZone ~= nil and (actorZone ~= mq.TLO.Zone.ID() or actorInstance ~= (mq.TLO.Me.Instance() or 0))
+    local charSpawnData = nil
+    if not elsewhere then
+        charSpawnData = mq.TLO.Spawn('pc ='..self.Name)
+        if not charSpawnData() then
+            charSpawnData = mq.TLO.Spawn('pccorpse ="'..self.Name..'\'s Corpse"')
+        end
+    end
+    local spawnId = charSpawnData and tonumber(charSpawnData.ID()) or 0
+    self.SpawnID = spawnId
+    self.SpawnType = charSpawnData and charSpawnData.Type()
+    properties['Me.ID'] = spawnId
+    properties['Me.Invis'] = charSpawnData and charSpawnData.Invis()
+    properties['Me.Type'] = self.SpawnType
+
+    properties.BotInZone = spawnId > 0 and (not actorZone and not self.ActorSession or actorZone ~= nil and not elsewhere)
     local netBots = utils.getNetBots()
     local netBot = netBots and netBots(utils.TitleCase(self.Name))
     if netBot and not netBot.Name() then netBot = nil end
@@ -306,7 +309,7 @@ function Character:updateCharacterProperties(currTime, peerGroup)
                     properties[propName] = mq.TLO.Spawn('id '..sourceId)[propName]()
                 end
             else
-                local tempValue = charSpawnData[propName]()
+                local tempValue = charSpawnData and charSpawnData[propName]()
                 if type(tempValue) == 'number' then
                     properties[propName] = string.format("%.2f", tempValue)
                 else

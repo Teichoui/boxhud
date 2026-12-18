@@ -231,9 +231,10 @@ local function main()
         comms.tick()
         comms.processCommands()
         local currTime = mq.gettime() / 1000
+        local updatedCharacters = {}
         for _, windowName in ipairs(utils.TableKeys(state.Settings.Windows)) do
             local window = state.Settings.Windows[windowName]
-            if window then
+            if window and openGUI and windowOpen[windowName] ~= false then
                 if not state.WindowStates[windowName] then
                     state.WindowStates[windowName] = WindowState(windowName, window.PeerGroup or 'zone', ConfigurationPanel(windowName))
                 end
@@ -246,8 +247,9 @@ local function main()
                 if windowState.Peers then
                     for _, charName in ipairs(windowState.Peers) do
                         local char = state.Characters[charName]
-                        if char then
-                            char:updateCharacterProperties(currTime, window.PeerGroup)
+                        if char and not updatedCharacters[charName] then
+                            char:updateCharacterProperties(currTime)
+                            updatedCharacters[charName] = true
                         end
                     end
                     if windowState.SortByValue then windowState.PeersDirty = true end
