@@ -21,6 +21,7 @@ local property = require('classes.config.property')(definitions['Target.Name'])
 assert(property:validate() and property.DependsOnValue == '55')
 bob.values['Target.ID'] = '55'
 bob.values['Target.Name'] = 'Example'
+alice.comms.propertiesChanged()
 alice.comms.tick()
 bob.comms.tick()
 assert(alice.state.Characters.bob.ActorValues['Target.Name'] == 'Example')

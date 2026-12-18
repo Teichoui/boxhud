@@ -6,6 +6,7 @@ local helpers = require 'utils.uihelpers'
 local utils = require 'utils.utils'
 local state = require 'state'
 local settings = require 'settings.settings'
+local comms = require 'utils.comms'
 local theme = utils.loadTheme()
 
 math.randomseed(os.time())
@@ -187,7 +188,7 @@ function Window:drawTabs()
         if ImGui.BeginTabItem('Actors') then
             ImGui.Text('Toon group: '..state.WindowStates[self.Name].PeerGroup)
             ImGui.Text('Run BoxHUD on each character to share properties.')
-            if ImGui.Button('Refresh Properties') then state.AdminPeerName = state.MyName end
+            if ImGui.Button('Refresh Properties') then comms.requestRefresh() end
             ImGui.EndTabItem()
         end
 

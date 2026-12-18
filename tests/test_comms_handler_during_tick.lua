@@ -7,7 +7,7 @@ support.onSend = function(sender, address, content)
     if injected or sender.character ~= 'Alice' or content.kind ~= 'state' then return end
     injected = true
     for index = 1, 50 do
-        local subscribe = { protocol = 1, kind = 'subscribe', session = '9:' .. index, }
+        local subscribe = { protocol = 2, kind = 'subscribe', session = '9:' .. index, }
         alice.receive({ sender = { server = 'test', character = 'Extra' .. index, }, content = subscribe, })
         bob.receive({ sender = { server = 'test', character = 'Extra' .. index, }, content = subscribe, })
     end

@@ -21,8 +21,6 @@ local state = {
     Anonymize = false,
     -- Commands queued for execution in the main loop
     CommandQueue = {},
-    -- Temporary storage for Actor refresh requests
-    AdminPeerName = nil,
 
     -- Default peer source
     PeerSource = 'actors',

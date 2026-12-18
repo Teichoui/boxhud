@@ -48,12 +48,12 @@ Show help output, or the running version:
 /bhversion
 ```
 
-Admin commands. Admin mode hides the window, so it does not error while observers are being reset:
+Admin commands. Admin mode hides the window while configuring the HUD:
 
 ```
 /bhadmin                  -- toggle admin mode
-/bhadmin reset all        -- reset the DanNet observers for all toons
-/bhadmin reset <name>     -- reset the DanNet observers for one toon (name is not case sensitive)
+/bhadmin reset            -- request a full snapshot of Actor properties from all toons
+/bhadmin reset <name>     -- request a full snapshot from one toon (name is not case sensitive)
 /bhadmin anon             -- toggle showing class names instead of character names
 ```
 
@@ -125,7 +125,7 @@ Configuration:
 
 ![](images/example-height-short.png)
 
-Finding other toons can take up to five seconds. Each character samples requested properties in its main loop and sends complete snapshots directly to its subscribers; clients can use different property configurations.
+Finding other toons can take up to five seconds. Each character samples requested properties in its main loop and sends only changed values directly to its subscribers, with a full snapshot every 5 seconds; clients can use different property configurations.
 Characters that stop publishing are removed after `StaleDataTimeout` (30 seconds by default). Closing the HUD window keeps publishing; `/boxhud` reopens it.
 
 # Configuration
@@ -173,7 +173,7 @@ The example above would observe `CWTN.Mode` only on toons whose class is listed 
 
 `DependsOnValue` is a comma separated list, matched as plain text and ignoring case. Add `['Inverse']=true` to do the opposite, and observe the property only on toons whose value is **not** in the list.
 
-If an observer cannot be set for a toon, that toon's cell shows `ERR`, a message is printed, and boxhud tries again after 30 seconds. Using `Reset Obs` from the right click menu, the Admin tab, or `/bhadmin reset` retries right away.
+Using `Refresh` from the right click menu, `Refresh Properties` on the Actors tab, or `/bhadmin reset` requests a full snapshot right away.
 
 ### NetBots properties
 

@@ -4,6 +4,7 @@ local Tab = require 'classes.config.tab'
 local Window = require 'classes.config.window'
 local utils = require 'utils.utils'
 local state = require 'state'
+local comms = require 'utils.comms'
 local lfs = require 'lfs'
 
 
@@ -198,6 +199,7 @@ end
 s.SaveSettings = function()
     local settings_path = string.format('%s/%s', mq.configDir, settings_file)
     mq.pickle(settings_path, state.Settings)
+    comms.propertiesChanged()
     return true
 end
 

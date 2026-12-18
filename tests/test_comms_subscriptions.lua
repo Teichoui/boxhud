@@ -10,6 +10,7 @@ for _, message in ipairs(support.messages) do
     if message.content.kind == 'state' and message.sender.character == 'Bob' then previousState = message.content end
 end
 alice.state.Settings.Properties['Me.PctMana'] = { Type = 'Observed', }
+alice.comms.propertiesChanged()
 alice.comms.tick()
 bob.comms.tick()
 assert(alice.state.Characters.bob.ActorValues['Me.PctMana'] == '72', 'Editing requested properties must refresh the subscription')

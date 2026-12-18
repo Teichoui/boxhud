@@ -20,7 +20,7 @@ Usage:  /lua run boxhud [settings.lua]
         /boxhudend - end the script
         /bhadmin   - toggle admin mode. Only purpose is to hide the UI so it
                     hides the UI while configuring the HUD.
-        /bhadmin reset - Request fresh Actor properties.
+        /bhadmin reset [name] - Request fresh Actor properties from all toons or one toon.
         /bhadmin anon - toggle showing names or class names in the Name column
         /bhhelp    - Display help output
         /bhversion - Display the running version
@@ -140,8 +140,13 @@ local Admin = function(action, name)
     elseif action == 'anon' then
         state.Anonymize = not state.Anonymize
     elseif action == 'reset' then
-        comms.requestRefresh()
-        print_msg('Requested fresh Actor properties')
+        local target = name and name:lower() ~= 'all' and name:lower() or nil
+        if target and not state.Characters[target] then
+            print_err('No toon named \ay%s', name)
+        else
+            comms.requestRefresh(target)
+            print_msg('Requested fresh Actor properties from \ay%s', target or 'all toons')
+        end
     end
 end
 
@@ -153,7 +158,7 @@ local Help = function()
     print('\ao    /boxhudend\a-w -- End the script')
     print('\ao    /bhadmin\a-w -- Enable admin mode')
     print('\ao    /bhadmin anon\a-w -- Enable anon mode')
-    print('\ao    /bhadmin reset\a-w -- Refresh Actor properties')
+    print('\ao    /bhadmin reset [name]\a-w -- Refresh Actor properties for all toons or one toon')
 end
 
 local ShowVersion = function()
@@ -224,10 +229,6 @@ local function main()
         if terminate then break end
         utils.PluginCheck()
         comms.tick()
-        if state.AdminPeerName then
-            comms.requestRefresh()
-            state.AdminPeerName = nil
-        end
         comms.processCommands()
         local currTime = mq.gettime() / 1000
         for _, windowName in ipairs(utils.TableKeys(state.Settings.Windows)) do

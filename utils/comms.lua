@@ -13,8 +13,11 @@ local mySession = nil
 local subscriptions = {}
 local superseded = {}
 local requestedProperties = {}
-local requestId = ''
+local propertySignature = nil
+local propertiesDirty = true
+local requestId = 0
 local lastRequest = -5000
+local pendingRefresh = nil
 local snapshotSequence = 0
 local sessionGeneration = 0
 
@@ -35,7 +38,7 @@ local function address(character)
 end
 
 local function probe()
-    mailbox:send({character = state.MyName, script = 'boxhud', mailbox = 'boxhud'}, {protocol = 1, kind = 'probe', session = mySession})
+    mailbox:send({character = state.MyName, script = 'boxhud', mailbox = 'boxhud'}, {protocol = 2, kind = 'probe', session = mySession})
 end
 
 local function evaluate(expression)
@@ -81,7 +84,7 @@ end
 local function receive(message)
     local data = message.content
     local sender = message.sender
-    if type(data) ~= 'table' or data.protocol ~= 1 or not sender or not sender.server or not sender.character then return end
+    if type(data) ~= 'table' or data.protocol ~= 2 or not sender or not sender.server or not sender.character then return end
     if data.kind == 'probe' and data.session == mySession and sameText(sender.character, state.MyName) then
         myServer = sender.server
         serverConfirmed = true
@@ -108,25 +111,49 @@ local function receive(message)
         elseif not previous or now - previous.updated > state.StaleDataTimeout * 1000 then
             lastRequest = -5000
         end
-        local lastSequence = previous and previous.session == data.session and previous.lastSequence or nil
-        if type(data.sequence) == 'number' then lastSequence = math.max(lastSequence or 0, data.sequence) end
+        if previous and previous.session == data.session and previous.requestId == data.requestId then
+            previous.address = sender
+            previous.updated = now
+            return
+        end
+        local lastSequence = type(data.sequence) == 'number' and data.sequence or nil
+        if previous and previous.session == data.session then
+            lastSequence = previous.lastSequence
+        else
+            mailbox:send(sender, {protocol = 2, kind = 'refresh', session = mySession})
+        end
         subscriptions[name] = {
             address = sender, properties = data.properties or {}, session = data.session, requestId = data.requestId, updated = now,
             lastSequence = lastSequence,
         }
+    elseif data.kind == 'refresh' then
+        local subscription = subscriptions[name]
+        if subscription and subscription.session == data.session then subscription.fullAt = nil end
     elseif data.kind == 'state' and data.recipientSession == mySession and data.requestId == requestId and (data.values == nil or type(data.values) == 'table') then
         local subscription = subscriptions[name]
         if not subscription or subscription.session ~= data.session then return end
         if mq.gettime() - subscription.updated > math.max(15000, state.StaleDataTimeout * 1000) then return end
-        if data.sequence ~= nil and type(data.sequence) ~= 'number' then return end
-        if subscription.lastSequence and (not data.sequence or data.sequence <= subscription.lastSequence) then return end
-        subscription.lastSequence = data.sequence
-        local character = state.Characters[name] or Character(name, nil)
-        if character.ActorSession ~= data.session then
-            sessionGeneration = sessionGeneration + 1
-            character.ActorGeneration = sessionGeneration
+        if type(data.sequence) ~= 'number' then return end
+        if subscription.lastSequence and data.sequence <= subscription.lastSequence then return end
+        local character = state.Characters[name]
+        if data.full then
+            character = character or Character(name, nil)
+            if character.ActorSession ~= data.session then
+                sessionGeneration = sessionGeneration + 1
+                character.ActorGeneration = sessionGeneration
+            end
+            character.ActorValues = data.values or {}
+            subscription.refreshRequested = nil
+        elseif character and character.ActorSession == data.session and data.previous == subscription.lastSequence then
+            for propertyName, value in pairs(data.values or {}) do character.ActorValues[propertyName] = value end
+        else
+            if not subscription.refreshRequested then
+                mailbox:send(subscription.address, {protocol = 2, kind = 'refresh', session = mySession})
+                subscription.refreshRequested = true
+            end
+            return
         end
-        character.ActorValues = data.values or {}
+        subscription.lastSequence = data.sequence
         character.ActorZone = data.zone
         character.ActorInstance = data.instance
         character.ActorSession = data.session
@@ -147,8 +174,33 @@ function comms.start()
     probe()
 end
 
-function comms.requestRefresh()
-    lastRequest = -5000
+function comms.requestRefresh(name)
+    if pendingRefresh and pendingRefresh ~= name then name = nil end
+    pendingRefresh = name or true
+end
+
+function comms.propertiesChanged()
+    propertiesDirty = true
+end
+
+local function updateRequest()
+    local properties = {}
+    local signature = {}
+    for _, name in ipairs(utils.TableKeys(state.Settings.Properties)) do
+        local definition = state.Settings.Properties[name]
+        if definition and definition.Type == 'Observed' then
+            properties[name] = {DependsOnName = definition.DependsOnName, DependsOnValue = definition.DependsOnValue, Inverse = definition.Inverse == true}
+            table.insert(signature, table.concat({name, definition.DependsOnName or '', definition.DependsOnValue or '', tostring(definition.Inverse == true)}, '\001'))
+        end
+    end
+    table.sort(signature)
+    local newSignature = table.concat(signature, '\002')
+    if newSignature ~= propertySignature then
+        propertySignature = newSignature
+        requestedProperties = properties
+        requestId = requestId + 1
+        lastRequest = -5000
+    end
 end
 
 function comms.tick()
@@ -160,23 +212,17 @@ function comms.tick()
             probeWarningAt = nil
         end
     end
-    local properties = {}
-    local signature = {}
-    for name, definition in pairs(state.Settings.Properties) do
-        if definition.Type == 'Observed' then
-            properties[name] = {DependsOnName = definition.DependsOnName, DependsOnValue = definition.DependsOnValue, Inverse = definition.Inverse == true}
-            table.insert(signature, table.concat({name, definition.DependsOnName or '', definition.DependsOnValue or '', tostring(definition.Inverse == true)}, '\001'))
-        end
+    if propertiesDirty then
+        propertiesDirty = false
+        updateRequest()
     end
-    table.sort(signature)
-    local newRequestId = table.concat(signature, '\002')
-    if newRequestId ~= requestId then
-        requestId = newRequestId
+    if myServer and pendingRefresh then
+        mailbox:send(address(pendingRefresh ~= true and pendingRefresh or nil), {protocol = 2, kind = 'refresh', session = mySession})
+        pendingRefresh = nil
         lastRequest = -5000
     end
-    requestedProperties = properties
     if myServer and now - lastRequest >= 5000 then
-        mailbox:send(address(), {protocol = 1, kind = 'subscribe', session = mySession, sequence = snapshotSequence, requestId = requestId, properties = requestedProperties})
+        mailbox:send(address(), {protocol = 2, kind = 'subscribe', session = mySession, sequence = snapshotSequence, requestId = requestId, properties = requestedProperties})
         lastRequest = now
     end
     local myName = state.MyName:lower()
@@ -199,11 +245,35 @@ function comms.tick()
         if subscription and now - subscription.updated > math.max(15000, state.StaleDataTimeout * 1000) then
             subscriptions[name] = nil
         elseif subscription then
-            mailbox:send(subscription.address, {
-                protocol = 1, kind = 'state', session = mySession, recipientSession = subscription.session, sequence = snapshotSequence,
+            local values = collect(subscription.properties, readExpression)
+            local message = {
+                protocol = 2, kind = 'state', session = mySession, recipientSession = subscription.session, sequence = snapshotSequence,
                 requestId = subscription.requestId, zone = character.ActorZone, instance = character.ActorInstance,
-                values = collect(subscription.properties, readExpression),
-            })
+            }
+            if not subscription.fullAt or now - subscription.fullAt >= 5000 then
+                message.full = true
+                message.values = values
+                subscription.fullAt = now
+            else
+                local changes = {}
+                local changed = character.ActorZone ~= subscription.sentZone or character.ActorInstance ~= subscription.sentInstance
+                for propertyName, value in pairs(values) do
+                    if subscription.sentValues[propertyName] ~= value then
+                        changes[propertyName] = value
+                        changed = true
+                    end
+                end
+                message.values = changes
+                message.previous = subscription.sentSequence
+                if not changed then message = nil end
+            end
+            if message then
+                mailbox:send(subscription.address, message)
+                subscription.sentValues = values
+                subscription.sentZone = character.ActorZone
+                subscription.sentInstance = character.ActorInstance
+                subscription.sentSequence = snapshotSequence
+            end
         end
     end
     for _, name in ipairs(utils.TableKeys(superseded)) do
@@ -261,7 +331,7 @@ function comms.processCommands()
                 local name = target:lower()
                 local peer = state.Characters[name]
                 if myServer and peer and activeSession(name, peer.ActorSession) and peer.ActorGeneration <= action.generation then
-                    mailbox:send(address(target), {protocol = 1, kind = 'command', session = mySession, recipientSession = peer.ActorSession, command = command})
+                    mailbox:send(address(target), {protocol = 2, kind = 'command', session = mySession, recipientSession = peer.ActorSession, command = command})
                 else
                     print_err('No active BoxHUD actor for %s', target)
                 end

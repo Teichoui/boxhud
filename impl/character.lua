@@ -162,9 +162,9 @@ function Character:drawContextMenu()
         self:drawCmdButton('TAdd##'..self.Name, '/taskadd %s')
 
         if ImGui.SmallButton("Refresh##"..self.Name) then
-            print_msg('Refreshing Actor properties for all toons')
+            print_msg('Refreshing Actor properties for %s', self:getDisplayName())
             ImGui.CloseCurrentPopup()
-            state.AdminPeerName = self.Name
+            comms.requestRefresh(self.Name)
         end
         ImGui.Text('Send Command to '..self:getDisplayName()..': ')
         self.CommandInput = self.CommandInput or ""

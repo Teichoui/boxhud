@@ -26,9 +26,12 @@ assert(#alice.comms.getPeers('zone') == 2)
 support.time = support.time + 5001
 bob.comms.requestRefresh()
 bob.comms.tick()
+assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '88', 'A periodic full snapshot must replace merged values')
+local refreshedAt = alice.state.Characters.bob.ActorUpdated
+support.time = support.time + 1
 alice.receive({sender = {server = 'test', character = 'Bob'}, content = acceptedState})
-assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '77', 'A heartbeat must not reset snapshot ordering')
-assert(alice.state.Characters.bob.ActorUpdated == 100, 'Duplicates must not refresh the stale timer')
+assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '88', 'A heartbeat must not reset snapshot ordering')
+assert(alice.state.Characters.bob.ActorUpdated == refreshedAt, 'Duplicates must not refresh the stale timer')
 bob.values['Me.PctHPs'] = '63'
 bob.comms.tick()
 assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '63')
@@ -47,5 +50,6 @@ bob.comms.tick()
 alice.receive = receive
 alice.receive({sender = {server = 'test', character = 'Bob'}, content = cased})
 assert(not alice.state.Characters.bob, 'A new subscription must reject snapshots from before reconnection')
+support.time = support.time + 5000
 support.connect(alice, bob)
 assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '63', 'A live toon must reconnect after expiry')

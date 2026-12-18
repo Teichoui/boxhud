@@ -21,6 +21,7 @@ package.preload['mq'] = function()
         pickle = function(_, value) pickled = value end,
     }
 end
+package.preload['actors'] = function() return {} end
 package.preload['lfs'] = function()
     return {
         dir = function()
