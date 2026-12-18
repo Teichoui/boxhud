@@ -2,10 +2,13 @@ local mq = require 'mq'
 local actors = require 'actors'
 local Character = require 'classes.hud.character'
 local state = require 'state'
+local utils = require 'utils.utils'
 
 local comms = {}
 local mailbox = nil
 local myServer = nil
+local serverConfirmed = false
+local probeWarningAt = nil
 local mySession = nil
 local subscriptions = {}
 local superseded = {}
@@ -81,6 +84,7 @@ local function receive(message)
     if type(data) ~= 'table' or data.protocol ~= 1 or not sender or not sender.server or not sender.character then return end
     if data.kind == 'probe' and data.session == mySession and sameText(sender.character, state.MyName) then
         myServer = sender.server
+        serverConfirmed = true
         return
     end
     if not sameText(sender.server, myServer) or sameText(sender.character, state.MyName) then return end
@@ -136,7 +140,9 @@ local function receive(message)
 end
 
 function comms.start()
-    mySession = string.format('%s:%s:%s', mq.TLO.EverQuest.PID(), mq.TLO.Lua.Script('boxhud').PID(), mq.gettime())
+    mySession = string.format('%s:%s', mq.TLO.EverQuest.PID(), mq.gettime())
+    myServer = mq.TLO.EverQuest.Server()
+    probeWarningAt = mq.gettime() + 10000
     mailbox = actors.register('boxhud', receive)
     probe()
 end
@@ -147,7 +153,13 @@ end
 
 function comms.tick()
     local now = mq.gettime()
-    if not myServer then probe() end
+    if not serverConfirmed then
+        probe()
+        if probeWarningAt and now >= probeWarningAt then
+            print_err('No reply from the Actors post office yet, other toons may not appear. Check that the MacroQuest launcher is running.')
+            probeWarningAt = nil
+        end
+    end
     local properties = {}
     local signature = {}
     for name, definition in pairs(state.Settings.Properties) do

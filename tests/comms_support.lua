@@ -1,4 +1,4 @@
-local support = { clients = {}, time = 100, messages = {}, }
+local support = { clients = {}, time = 100, messages = {}, dropKinds = {}, }
 
 function support.roundtrip(value)
     if type(value) ~= 'table' then return value end
@@ -22,6 +22,7 @@ function support.newClient(name, definitions, values)
         StaleDataTimeout = 30,
     }
     client.mq = {
+        configDir = 'config',
         gettime = function() return support.time end,
         parse = function(expression)
             local property = expression:match('^%${(.-)}$')
@@ -30,8 +31,7 @@ function support.newClient(name, definitions, values)
         end,
         cmd = function(command) table.insert(client.commands, command) end,
         TLO = {
-            EverQuest = { Server = function() return 'Test Server' end, PID = function() return name == 'Alice' and 1 or 2 end, },
-            Lua = { Script = function() return { PID = function() return 1 end, } end, },
+            EverQuest = { Server = function() return 'test' end, PID = function() return name == 'Alice' and 1 or 2 end, },
             Zone = { ID = function() return client.zone end, },
             Me = { Instance = function() return client.instance end, },
             Group = {
@@ -50,8 +50,9 @@ function support.newClient(name, definitions, values)
                     local sender = {server = 'test', character = name, script = 'boxhud', mailbox = 'boxhud'}
                     local decodedContent = support.roundtrip(content)
                     table.insert(support.messages, { sender = sender, address = address, content = decodedContent, })
+                    if support.onSend then support.onSend(sender, address, decodedContent) end
                     for _, recipient in ipairs(support.clients) do
-                        if recipient.receive and (not address.character or address.character:lower() == recipient.name:lower()) then
+                        if recipient.receive and not support.dropKinds[content.kind] and (not address.character or address.character:lower() == recipient.name:lower()) then
                             recipient.receive({ sender = sender, content = support.roundtrip(content), })
                         end
                     end
@@ -74,5 +75,6 @@ function support.connect(alice, bob)
     bob.comms.tick()
 end
 
+printf = function() end
 print_err = function() end
 return support
