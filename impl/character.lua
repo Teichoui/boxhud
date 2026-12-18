@@ -20,6 +20,7 @@ local ranged = utils.Set { 'ranger', 'rng' }
 local function format_int(number)
 
     local i, j, minus, int, fraction = tostring(number):find('([-]?)(%d+)([.]?%d*)')
+    if not int then return tostring(number) end
   
     -- reverse the int-string and append a comma to all blocks of 3 digits
     int = int:reverse():gsub("(%d%d%d)", "%1,")

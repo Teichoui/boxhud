@@ -17,7 +17,7 @@ function Property:validate()
     local message = nil
     if not self.Name or type(self.Name) ~= 'string' or string.len(self.Name) == 0 then
         message = 'Property name is invalid. Name must be a non-empty string'
-        print_err(string.format('[%s %s] %s', self.Type, self.Name, message))
+        print_err('[%s %s] %s', self.Type, self.Name, message)
         return false, message
     else
         if self.Type == 'Observed' then
@@ -30,7 +30,7 @@ function Property:validate()
                 message = string.format(
                         '[Properties %s] \'DependsOnName\' must refer to another observed property name. DependsOnName=%s', 
                         self.Name, self.DependsOnName)
-                print_err(message)
+                print_err('%s', message)
                 return false, message
             end
             if type(self.DependsOnValue) == 'number' then self.DependsOnValue = tostring(self.DependsOnValue) end
@@ -41,12 +41,12 @@ function Property:validate()
             end
             if self.DependsOnValue and not self.DependsOnName then
                 message = string.format('[Properties %s] \'DependsOnValue\' requires \'DependsOnName\' to also be set', self.Name)
-                print_err(message)
+                print_err('%s', message)
                 return false, message
             end
             if self.Inverse and type(self.Inverse) ~= 'boolean' then
                 message = string.format('[Properties %s] \'Inverse\' must be a boolean.', self.Name)
-                print_err(message)
+                print_err('%s', message)
                 return false, message
             end
         elseif self.Type == 'Spawn' then
@@ -54,7 +54,7 @@ function Property:validate()
                 message = string.format(
                         '[Properties %s] \'FromIDProperty\' must refer to a valid Observed or NetBots property. FromIDProperty=%s',
                         self.Name, self.FromIDProperty)
-                print_err(message)
+                print_err('%s', message)
                 return false, message
             end
         elseif self.Type == 'NetBots' then
@@ -62,7 +62,7 @@ function Property:validate()
             state.NetBotsCheckPending = true
         else
             message = string.format('[Properties %s] Property type not supported. Type=%s', self.Name, self.Type)
-            print_err(message)
+            print_err('%s', message)
             return false, message
         end
     end

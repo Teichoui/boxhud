@@ -210,6 +210,7 @@ function ColumnInput:draw(width, configPanel)
     ImGui.Separator()
     if ImGui.Button('Save##newcolumn'..configPanel.Name) then
         local column = self:toColumn()
+        local ok = false
         ok, self.Message = column:validate()
         if ok then
             state.Settings['Columns'][self.Name] = column
