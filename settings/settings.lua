@@ -170,7 +170,11 @@ end
 
 s.LoadSettings = function(arg)
     local characterFile = string.format('boxhud-settings-%s.lua', string.lower(mq.TLO.Me.Name()))
-    settings_file = arg[1] or string.format('boxhud-settings-%s-%s.lua', string.lower(mq.TLO.EverQuest.Server()), string.lower(mq.TLO.Me.Name()))
+    local server = mq.TLO.EverQuest.Server()
+    settings_file = arg[1] or characterFile
+    if not arg[1] and server and server ~= '' then
+        settings_file = string.format('boxhud-settings-%s-%s.lua', server:lower(), string.lower(mq.TLO.Me.Name()))
+    end
     local settings_path = string.format('%s/%s', mq.configDir, settings_file)
     local characterPath = string.format('%s/%s', mq.configDir, characterFile)
     local old_settings_path = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, arg[1] or characterFile)

@@ -5,6 +5,8 @@ local deletedPaths = {}
 local copiedPaths = {}
 local loadedLegacy = false
 local pickled = nil
+local serverName = 'Test'
+local loadedPath = nil
 local configuration = {
     PeerSource = 'dannet',
     DanNetPeerGroup = 'zone',
@@ -16,7 +18,7 @@ package.preload['mq'] = function()
     return {
         TLO = {
             Me = { CleanName = function() return 'Alice' end, Name = function() return 'Alice' end, },
-            EverQuest = { Server = function() return 'Test' end, },
+            EverQuest = { Server = function() return serverName end, },
         },
         luaDir = 'lua',
         configDir = 'config',
@@ -54,6 +56,7 @@ end
 loadfile = function(path)
     assert(files[path], 'Load target must exist')
     loadedLegacy = true
+    loadedPath = path
     return function() return configuration end
 end
 print_msg = function() end
@@ -79,3 +82,11 @@ assert(files['config/boxhud-settings-alice.lua'] and #deletedPaths == 0, 'The ch
 copiedPaths = {}
 settings.LoadSettings({})
 assert(#copiedPaths == 0, 'An existing server and character settings file must be used as is')
+for _, missingServer in ipairs({ false, '', }) do
+    serverName = missingServer or nil
+    copiedPaths = {}
+    loadedPath = nil
+    settings.LoadSettings({})
+    assert(#copiedPaths == 0 and loadedPath == 'config/boxhud-settings-alice.lua',
+        'Without a server name the character-only settings file must be used as is')
+end
