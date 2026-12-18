@@ -73,7 +73,8 @@ ImGuiFileDialog.draw_file_selector = function(path, pattern)
             openGUI = false
             selected = internal_selected
         end
-        if #sorted_items == 0 then
+        local rescanned = #sorted_items == 0
+        if rescanned then
             for file in lfs.dir(path) do
                 if file ~= '.' and file ~= '..' and file:find(pattern) then
                     local f = path..'/'..file
@@ -94,7 +95,7 @@ ImGuiFileDialog.draw_file_selector = function(path, pattern)
 
                 local sort_specs = ImGui.TableGetSortSpecs()
                 if sort_specs then
-                    if sort_specs.SpecsDirty then
+                    if sort_specs.SpecsDirty or rescanned then
                         if #sorted_items > 1 then
                             current_sort_specs = sort_specs
                             table.sort(sorted_items, CompareWithSortSpecs)
