@@ -1,12 +1,12 @@
 --[[
-boxhud.lua 2.9.1 -- aquietone
+boxhud.lua 3.0.0 -- aquietone
 https://www.redguides.com/community/resources/boxhud.2088/
 
 Recreates the traditional MQ2NetBots/MQ2HUD based HUD with an Actors
 based lua/ImGui UI.
 
 The tabs, columns and contents are all customizable through the included
-boxhud-settings.lua file or individual characters boxhud-settings-name.lua files.
+boxhud-settings.lua file or individual characters boxhud-settings-server-name.lua files.
 See boxhud-settings.lua for more information on configuration options.
 
 The provided boxhud-settings.lua includes some tabs and columns to get started.
