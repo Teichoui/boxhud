@@ -12,6 +12,7 @@ local PropertyInput = BaseClass(Input(), function(p)
     p.FromIDProperty=''
     p.showsavewarning = false
     p.savewarningname = ''
+    p.saveWarningType = nil
 end)
 
 return PropertyInput

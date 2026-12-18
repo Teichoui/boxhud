@@ -1,132 +1,9 @@
 local Character = require 'classes.hud.character'
 local utils = require 'utils.utils'
 local state = require 'state'
+local comms = require 'utils.comms'
 
 local mq = require 'mq'
-
-function Character:shouldObserveProperty(propSettings)
-    if not propSettings.DependsOnName then
-        -- Does not depend on another property being observed
-        return true
-    elseif not propSettings.DependsOnValue or propSettings.DependsOnValue == '' then
-        -- Does not care what the value is of the property, just that it is observed
-        return true
-    elseif propSettings.DependsOnValue then
-        local dependentValue = mq.TLO.DanNet(self.Name).Observe(propSettings.DependsOnName)()
-        if dependentValue then
-            if not propSettings.Inverse and propSettings.DependsOnValue:lower():find(dependentValue:lower()) then
-                -- The value of the dependent property matches
-                return true
-            elseif propSettings.Inverse and propSettings.DependsOnValue:lower():find(dependentValue:lower()) then
-                return true
-            end
-        end
-    end
-    -- Do not observe the property
-    return false
-end
-
--- Return whether or not a property is observed for a toon
-function Character:isObserverSet(propName)
-    return not mq.TLO.DanNet(self.Name)() or mq.TLO.DanNet(self.Name).ObserveSet(propName)()
-end
-
--- Return whether or not all expected observers are set for a toon 
-function Character:verifyObservers()
-    for propName, propSettings in pairs(state.Settings.Properties) do
-        if propSettings.Type == 'Observed' and self:shouldObserveProperty(propSettings) then
-            --if not self:isObserverSet(propName) then
-            if not self.Observers[propName] or self.Observers[propName] == 'ERR' then
-                return false
-            end
-        end
-    end
-    return true
-end
-
-function Character:addObserver(propName, propSettings)
-    if propSettings.DependsOnName then
-        for depPropName,depPropSettings in pairs(state.Settings.Properties) do
-            if depPropName == propSettings.DependsOnName then
-                self:addObserver(depPropName, depPropSettings)
-            end
-        end
-    end
-    if self:shouldObserveProperty(propSettings) then
-        -- Add the observation if it is not set
-        if not self.Observers[propName] or self.Observers[propName] == 'ERR' then
-            self.Observers[propName] = nil
-            --if mq.TLO.DanNet(self.Name).ObserveSet('"'..propName..'"')() then
-            --    -- remove potentially stale observer and re-add it
-            --    self:removeObserver(propName, true)
-            --end
-            if not self:isObserverSet(propName) then
-                mq.cmdf('/dobserve %s -q "%s"', self.Name, propName)
-                mq.delay(1000, function() return self:isObserverSet(propName) end)
-            end
-            if self.Observers[propName] ~= 'ERR' then
-                self.Observers[propName] = true
-            end
-        end
-    end
-end
-
-function Character:removeObserver(propName, force)
-    -- Drop the observation if it is set
-    if self.Observers[propName] or force then
-        if force or mq.TLO.DanNet(self.Name).ObserveSet(propName)() then
-            mq.cmdf('/dobserve %s -q "%s" -drop', self.Name, propName)
-            local verifyStartTime = os.time()
-            while self:isObserverSet(propName) do
-                mq.delay(100)
-                if os.difftime(os.time(), verifyStartTime) > 10 then
-                    print_err('Timed out waiting for observer to be removed for \ay'..self.Name)
-                    self.Observers[propName] = 'ERR'
-                end
-            end
-        end
-        if self.Observers[propName] ~= 'ERR' then
-            self.Observers[propName] = nil
-        end
-    end
-end
-
--- Add or remove observers for the given toon
-function Character:manageObservers(drop)
-    if drop then
-        for propName, propSettings in pairs(state.Settings.Properties) do
-            if propSettings.Type == 'Observed' then
-                self:removeObserver(propName)
-            end
-        end
-        for propName, _ in pairs(self.Observers) do
-            self:removeObserver(propName)
-        end
-        print_msg('Removed observed properties for: \ay'..self.Name)
-    else
-        for propName, propSettings in pairs(state.Settings.Properties) do
-            if propSettings.Type == 'Observed' then
-                self:addObserver(propName, propSettings)
-            end
-        end
-        print_msg('Added observed properties for: \ay'..self.Name)
-    end
-end
-
-function Character:dannetAdminAction()
-    if state.AdminPeerAction == 'reset' then
-        self:manageObservers(true)
-        self:manageObservers(false)
-    elseif state.AdminPeerAction == 'check' then
-        local obsSet = self:isObserverSet(state.AdminPeerItem)
-        print_msg(string.format('Observer set for \ay%s\ax: \ay%s\ax', state.AdminPeerItem, tostring(obsSet)))
-    elseif state.AdminPeerAction == 'drop' then
-        self:removeObserver(state.AdminPeerItem)
-    end
-    state.AdminPeerName = nil
-    state.AdminPeerAction = nil
-    state.AdminPeerItem = ''
-end
 
 -- lists of classes to check against for things like displaying mana % versus endurance %
 local casters = utils.Set { 'cleric', 'clr', 'druid', 'dru', 'shaman', 'shm', 'enchanter',
@@ -143,6 +20,7 @@ local ranged = utils.Set { 'ranger', 'rng' }
 local function format_int(number)
 
     local i, j, minus, int, fraction = tostring(number):find('([-]?)(%d+)([.]?%d*)')
+    if not int then return tostring(number) end
   
     -- reverse the int-string and append a comma to all blocks of 3 digits
     int = int:reverse():gsub("(%d%d%d)", "%1,")
@@ -158,9 +36,8 @@ local function SetText(value, thresholds, ascending, percentage, colColor, prett
         if thresholds ~= nil then
             local valueNum = tonumber(value)
             if valueNum == nil then
-                return
-            end
-            if #thresholds == 1 then
+                -- not a number (e.g. no value yet or 'ERR'): keep the default color but still show the text
+            elseif #thresholds == 1 then
                 if valueNum >= thresholds[1] then
                     if ascending then
                         col = state.Settings.Colors.High
@@ -218,17 +95,17 @@ end
 function Character:drawCmdButton(label, action)
     if ImGui.SmallButton(label) then
         ImGui.CloseCurrentPopup()
-        mq.cmdf(action, self.Name)
+        comms.queueCommand(string.format(action, self.Name))
     end
 end
 
 function Character:drawTargetButton(label)
     if ImGui.SmallButton(label) then
         ImGui.CloseCurrentPopup()
-        if mq.TLO.Spawn('pc ='..self.Name)() then
-            mq.cmdf('/mqt pc =%s', self.Name)
-        elseif mq.TLO.Spawn('pccorpse ="'..self.Name..'\'s Corpse"')() then
-            mq.cmdf('/mqt pccorpse ="%s\'s Corpse"', self.Name)
+        if self.SpawnType == 'PC' then
+            comms.queueCommand('/mqt pc ='..self.Name)
+        elseif self.SpawnType == 'Corpse' then
+            comms.queueCommand('/mqt pccorpse ="'..self.Name..'\'s Corpse"')
         end
     end
 end
@@ -236,10 +113,10 @@ end
 function Character:drawNavToTargetButton(label)
     if ImGui.SmallButton(label) then
         ImGui.CloseCurrentPopup()
-        if mq.TLO.Spawn('pc ='..self.Name)() then
-            mq.cmdf('/nav spawn pc =%s', self.Name)
-        elseif mq.TLO.Spawn('pccorpse ="'..self.Name..'\'s Corpse"')() then
-            mq.cmdf('/nav spawn pccorpse ="%s\'s Corpse"', self.Name)
+        if self.SpawnType == 'PC' then
+            comms.queueCommand('/nav spawn pc ='..self.Name)
+        elseif self.SpawnType == 'Corpse' then
+            comms.queueCommand('/nav spawn pccorpse ="'..self.Name..'\'s Corpse"')
         end
     end
 end
@@ -272,19 +149,20 @@ function Character:drawContextMenu()
         ImGui.SameLine()
         self:drawCmdButton('TAdd##'..self.Name, '/taskadd %s')
 
-        if ImGui.SmallButton("Reset Obs##"..self.Name) then
-            print_msg('Resetting observed properties for: \ay'..self.Name)
+        if ImGui.SmallButton("Refresh##"..self.Name) then
+            print_msg('Refreshing Actor properties for %s', self:getDisplayName())
             ImGui.CloseCurrentPopup()
-            state.AdminPeerAction = 'reset'
-            state.AdminPeerName = self.Name
+            comms.requestRefresh(self.Name)
         end
         ImGui.Text('Send Command to '..self:getDisplayName()..': ')
-        local textInput = ""
-        textInput, selected = ImGui.InputText("##input"..self.Name, textInput, ImGuiInputTextFlags.EnterReturnsTrue)
+        self.CommandInput = self.CommandInput or ""
+        local selected = false
+        self.CommandInput, selected = ImGui.InputText("##input"..self.Name, self.CommandInput, ImGuiInputTextFlags.EnterReturnsTrue)
         if selected then
-            print_msg('Sending command: \ag/dex '..self:getDisplayName()..' '..textInput)
+            print_msg("Sending command to %s: %s", self:getDisplayName(), self.CommandInput)
             ImGui.CloseCurrentPopup()
-            mq.cmdf('/dex %s %s', self.Name, textInput)
+            comms.queueCommand(self.CommandInput, self.Name)
+            self.CommandInput = ''
         end
         ImGui.EndPopup()
     end
@@ -321,7 +199,7 @@ function Character:drawNameButton()
     end
 
     if ImGui.SmallButton(buttonText..'##'..self.Name) then
-        mq.cmdf('/squelch /dex %s /foreground', self.Name)
+        comms.queueCommand('/foreground', self.Name)
     end
     ImGui.PopStyleColor(1)
     self:drawContextMenu()
@@ -356,58 +234,70 @@ end
 
 function Character:drawColumnButton(columnName, columnAction)
     if ImGui.SmallButton(columnName..'##'..self.Name) then
-        if self.Name == mq.TLO.Me.Name():lower() and columnAction:find('/dex #botName# ') ~= -1 then
-            -- don't noparse or dex if the command would just be sent to ourself
-            state.StoredCommand = columnAction:gsub('/dex #botName# ', ''):gsub('/noparse ', '')
-        else
-            state.StoredCommand = columnAction:gsub('#botName#', self.Name)
-        end
-        print_msg('Run command: \ag'..state.StoredCommand)
+        comms.queueCommand((columnAction:gsub('#botName#', self.Name)))
     end
 end
 
-function Character:updateCharacterProperties(currTime, peerGroup)
+function Character:updateCharacterProperties(currTime)
     if not self.Properties then self.Properties = {} end
     local properties = self.Properties
-    local charSpawnData = mq.TLO.Spawn('pc ='..self.Name)
-    if not charSpawnData() then
-        charSpawnData = mq.TLO.Spawn('pccorpse ="'..self.Name..'\'s Corpse"')
+    local actorValues = self.ActorValues
+    local actorZone, actorInstance = self.ActorZone, self.ActorInstance
+    local elsewhere = actorZone ~= nil and (actorZone ~= mq.TLO.Zone.ID() or actorInstance ~= (mq.TLO.Me.Instance() or 0))
+    local charSpawnData = nil
+    if not elsewhere then
+        charSpawnData = mq.TLO.Spawn('pc ='..self.Name)
+        if not charSpawnData() then
+            charSpawnData = mq.TLO.Spawn('pccorpse ="'..self.Name..'\'s Corpse"')
+        end
     end
-    properties['Me.ID'] = charSpawnData.ID()
-    properties['Me.Invis'] = charSpawnData.Invis()
-    properties['Me.Type'] = charSpawnData.Type()
+    local spawnId = charSpawnData and tonumber(charSpawnData.ID()) or 0
+    self.SpawnID = spawnId
+    self.SpawnType = charSpawnData and charSpawnData.Type()
+    properties['Me.ID'] = spawnId
+    properties['Me.Invis'] = charSpawnData and charSpawnData.Invis()
+    properties['Me.Type'] = self.SpawnType
 
-    local nameTitleCase = utils.TitleCase(self.Name)
+    properties.BotInZone = spawnId > 0 and (not actorZone and not self.ActorSession or actorZone ~= nil and not elsewhere)
+    local netBots = utils.getNetBots()
+    local netBot = netBots and netBots(utils.TitleCase(self.Name))
+    if netBot and not netBot.Name() then netBot = nil end
+    local propertyNames = utils.TableKeys(state.Settings.Properties)
     -- Fill in data from this toons observed properties
-    for propName, propSettings in pairs(state.Settings.Properties) do
-        if propSettings.Type == 'Observed' then
-            if self:shouldObserveProperty(propSettings) and self.Observers[propName] == true then
-                local obsValue = mq.TLO.DanNet(self.Name).Observe(propName)()
-                properties[propName] = obsValue or ''
-            elseif self.Observers[propName] == 'ERR' then
-                properties[propName] = 'ERR'
-            else
-                properties[propName] = ''
-            end
+    for _, propName in ipairs(propertyNames) do
+        local propSettings = state.Settings.Properties[propName]
+        if not propSettings then
+            properties[propName] = nil
+        elseif propSettings.Type == 'Observed' then
+            properties[propName] = actorValues and actorValues[propName] or ''
         elseif propSettings.Type == 'NetBots' then
             -- tostring instead of ending with () because class returned a number instead of class string
-            if propName:find('Class') then
-                properties[propName] = tostring(mq.TLO.NetBots(nameTitleCase)[propName])
+            if not netBot then
+                properties[propName] = nil
+            elseif propName:find('Class') then
+                properties[propName] = tostring(netBot[propName])
             else
-                local tempValue = mq.TLO.NetBots(nameTitleCase)[propName]()
+                local tempValue = netBot[propName]()
                 if type(tempValue) == 'number' then
                     tempValue = string.format("%.2f", tempValue)
                 end
                 properties[propName] = tempValue
             end
-        elseif propSettings.Type == 'Spawn' then
+        end
+    end
+    for _, propName in ipairs(propertyNames) do
+        local propSettings = state.Settings.Properties[propName]
+        if propSettings and propSettings.Type == 'Spawn' then
             if propSettings.FromIDProperty then
-                if state.Settings.Properties[propSettings.FromIDProperty].Type == 'NetBots' then
-                    properties[propSettings.FromIDProperty] = mq.TLO.NetBots(nameTitleCase)[propSettings.FromIDProperty]()
+                local source = state.Settings.Properties[propSettings.FromIDProperty]
+                local sourceId = tonumber(properties[propSettings.FromIDProperty])
+                properties[propName] = nil
+                if properties.BotInZone and sourceId and sourceId > 0 and source
+                    and (source.Type == 'Observed' or source.Type == 'NetBots' and netBot and netBot.InZone()) then
+                    properties[propName] = mq.TLO.Spawn('id '..sourceId)[propName]()
                 end
-                properties[propName] = mq.TLO.Spawn(string.format('id %s', properties[propSettings.FromIDProperty]))[propName]()
             else
-                local tempValue = charSpawnData[propName]()
+                local tempValue = charSpawnData and charSpawnData[propName]()
                 if type(tempValue) == 'number' then
                     properties[propName] = string.format("%.2f", tempValue)
                 else
@@ -417,11 +307,6 @@ function Character:updateCharacterProperties(currTime, peerGroup)
         end
     end
 
-    if peerGroup ~= 'zone' then
-        properties.BotInZone = properties['Me.ID'] ~= 0
-    else
-        properties.BotInZone = true
-    end
     if properties['Me.Invis[1]'] == 'TRUE' then
         if type(properties['Me.Invis']) ~= 'number' then properties['Me.Invis'] = 0 end
         properties['Me.Invis'] = properties['Me.Invis'] + 1
@@ -430,8 +315,9 @@ function Character:updateCharacterProperties(currTime, peerGroup)
         if type(properties['Me.Invis']) ~= 'number' then properties['Me.Invis'] = 0 end
         properties['Me.Invis'] = properties['Me.Invis'] + 2
     end
-    properties.lastUpdated = currTime
-    if properties[state.ClassVar] and not self.ClassName then
+    properties.lastUpdated = self.ActorUpdated and self.ActorUpdated / 1000 or currTime
+    self.Stale = self.ActorUpdated ~= nil and currTime * 1000 - self.ActorUpdated > 10000
+    if properties[state.ClassVar] and properties[state.ClassVar] ~= '' then
         self.ClassName = properties[state.ClassVar]:lower()
     end
     --self.Properties = properties

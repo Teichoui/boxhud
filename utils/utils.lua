@@ -26,11 +26,14 @@ end
 
 utils.CopyFile = function(source, dest)
     local f = io.open(source, 'r')
+    if not f then return false end
     local contents = f:read('*a')
     io.close(f)
     f = io.open(dest, 'w')
+    if not f then return false end
     f:write(contents)
     io.close(f)
+    return true
 end
 
 -- Split a string using the provided separator, | by default
@@ -61,38 +64,28 @@ utils.TitleCase = function(phrase)
     return result
 end
 
-utils.TableConcat = function(t1, t2)
-    local t = {}
-    for k,v in ipairs(t1) do
-        table.insert(t, v)
-    end
-    for k,v in ipairs(t2) do
-        table.insert(t, v)
-    end
-    return t
+utils.TableKeys = function(values)
+    local keys = {}
+    for key in pairs(values) do table.insert(keys, key) end
+    return keys
 end
 
 utils.TableClone = function(org)
     return {unpack(org)}
 end
 
-utils.DoTablesMatch = function(a, b)
-    return table.concat(a) == table.concat(b)
+utils.DoTablesMatch = function(leftPeers, rightPeers)
+    if #leftPeers ~= #rightPeers then return false end
+    for index, name in ipairs(leftPeers) do
+        if name ~= rightPeers[index] then return false end
+    end
+    return true
 end
 
 -- Load required plugins
 utils.PluginCheck = function()
-    if state.IsUsingDanNet then
-        if not mq.TLO.Plugin('mq2dannet').IsLoaded() then
-            print_msg("Plugin \ayMQ2DanNet\ax is required. Loading it now.")
-            mq.cmd('/plugin mq2dannet noauto')
-        end
-        -- turn off fullname mode in DanNet
-        if mq.TLO.DanNet.FullNames() then
-            mq.cmd('/dnet fullnames off')
-        end
-    end
-    if state.IsUsingNetBots then
+    if state.NetBotsCheckPending then
+        state.NetBotsCheckPending = false
         if not mq.TLO.Plugin('mq2eqbc').IsLoaded() then
             print_msg("Plugin \ayMQ2EQBC\ax is required. Loading it now.")
             mq.cmd('/plugin mq2eqbc noauto')
@@ -104,17 +97,9 @@ utils.PluginCheck = function()
     end
 end
 
-utils.GetZonePeerGroup = function()
-    local zoneName = mq.TLO.Zone.ShortName()
-    if zoneName:find('_') then
-        return string.format('zone_%s', zoneName)
-    else
-        return string.format('zone_%s_%s', mq.TLO.EverQuest.Server(), zoneName)
-    end
-end
-
-utils.GetGroupPeerGroup = function ()
-    return ('group_%s_%s'):format(mq.TLO.EverQuest.Server(), (mq.TLO.Group.Leader() or ''):lower())
+utils.getNetBots = function()
+    if state.IsUsingNetBots and mq.TLO.Plugin('mq2netbots').IsLoaded() then return mq.TLO.NetBots end
+    return nil
 end
 
 utils.GetTabByName = function(tabName)

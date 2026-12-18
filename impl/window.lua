@@ -6,9 +6,9 @@ local helpers = require 'utils.uihelpers'
 local utils = require 'utils.utils'
 local state = require 'state'
 local settings = require 'settings.settings'
+local comms = require 'utils.comms'
 local theme = utils.loadTheme()
 
-local adminPeerSelected = 0
 math.randomseed(os.time())
 local tableRandom = math.random(1,100)
 
@@ -38,14 +38,20 @@ local function CompareWithSortSpecs(a, b)
             aVal = tostring(a)
             bVal = tostring(b)
         end
-        if tonumber(aVal) ~= nil and tonumber(bVal) ~= nil then
-            if tonumber(aVal) < tonumber(bVal) then
+        local aNum, bNum = tonumber(aVal), tonumber(bVal)
+        if aNum ~= nil and bNum ~= nil then
+            if aNum < bNum then
                 delta = -1
-            elseif tonumber(bVal) < tonumber(aVal) then
+            elseif bNum < aNum then
                 delta = 1
             else
                 delta = 0
             end
+        elseif aNum ~= nil then
+            -- numbers sort before non-numbers so the ordering stays consistent for table.sort
+            delta = -1
+        elseif bNum ~= nil then
+            delta = 1
         else
             if aVal < bVal then
                 delta = -1
@@ -86,7 +92,8 @@ function Window:drawTableTab(columns, tabName)
         ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
         local sort_specs = ImGui.TableGetSortSpecs()
         if sort_specs then
-            if sort_specs.SpecsDirty or state.WindowStates[self.Name].PeersDirty or self.SortDirty then
+            local windowState = state.WindowStates[self.Name]
+            if sort_specs.SpecsDirty or windowState.PeersDirty then
                 if #state.WindowStates[self.Name].Peers > 0 then
                     current_sort_specs = sort_specs
                     current_columns = columns
@@ -96,8 +103,8 @@ function Window:drawTableTab(columns, tabName)
                     current_columns = nil
                 end
                 sort_specs.SpecsDirty = false
-                self.SortDirty = true
-                state.WindowStates[self.Name].PeersDirty = false
+                windowState.SortByValue = sort_specs.SpecsCount > 1 or (sort_specs.SpecsCount == 1 and columns[sort_specs:Specs(1).ColumnUserID] ~= 'Name')
+                windowState.PeersDirty = false
             end
         end
 
@@ -113,7 +120,9 @@ function Window:drawTableTab(columns, tabName)
                 local clipName = state.WindowStates[self.Name].SortedPeers[row_n+1]
                 local char = state.Characters[clipName]
                 if char and char.Properties then
+                    local stale = char.Stale
                     ImGui.PushID(clipName)
+                    if stale then ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0.5) end
                     ImGui.TableNextRow()
                     ImGui.TableNextColumn()
                     for i,columnName in ipairs(columns) do
@@ -132,6 +141,7 @@ function Window:drawTableTab(columns, tabName)
                             ImGui.TableNextColumn()
                         end
                     end
+                    if stale then ImGui.PopStyleVar(1) end
                     ImGui.PopID()
                 else
                     ImGui.TableNextRow()
@@ -142,10 +152,6 @@ function Window:drawTableTab(columns, tabName)
         clipper:End()
         ImGui.EndTable()
     end
-end
-
-function Window:getPeerNameForIndex(index)
-    return state.WindowStates[self.Name].Peers[index]
 end
 
 local icons = require('mq.icons')
@@ -162,10 +168,15 @@ function Window:drawTabs()
     if ImGui.BeginTabBar('BOXHUDTABS##'..self.Name, ImGuiTabBarFlags.Reorderable) then
         for _,tabName in ipairs(self.Tabs) do
             local tab = utils.GetTabByName(tabName)
+            if not tab then
+                -- window lists a tab that is not defined in the settings; show it instead of erroring
+                tab = {Name = tostring(tabName)..' (missing)', Columns = {}}
+            end
             if ImGui.BeginTabItem(tab['Name']) then
-                if self.currentTab ~= tab.Name then
-                    self.SortDirty = true
-                    self.CurrentTab = tab.Name
+                local windowState = state.WindowStates[self.Name]
+                if windowState.CurrentTab ~= tab.Name then
+                    windowState.PeersDirty = true
+                    windowState.CurrentTab = tab.Name
                 end
                 if tab['Columns'] and #tab['Columns'] > 0 then
                     self:drawTableTab(tab['Columns'], tab['Name'])
@@ -177,47 +188,11 @@ function Window:drawTabs()
             end
         end
 
-        -- Admin tab only allows resetting observers, so only show if dannet is being used
-        if state.IsUsingDanNet then
-            if ImGui.BeginTabItem('Admin') then
-                ImGui.Text('DanNet Peer Group: ')
-                ImGui.SameLine()
-                ImGui.TextColored(0, 1, 0, 1, state.WindowStates[self.Name].PeerGroup)
-                ImGui.Text('Administer Observers for:')
-                adminPeerSelected, _ = ImGui.Combo("##combo", adminPeerSelected, state.WindowStates[self.Name].Peers, #state.WindowStates[self.Name].Peers, 5)
-                ImGui.SameLine()
-                if ImGui.Button('Reset All Observers') then
-                    state.AdminPeerAction = 'reset'
-                    state.AdminPeerName = self:getPeerNameForIndex(adminPeerSelected)
-                    if state.AdminPeerName then
-                        print_msg('Resetting observed properties for: \ay%s', state.AdminPeerName)
-                    end
-                end
-                ImGui.Text('Enter an observed property to check or drop:')
-                state.AdminPeerItem = ImGui.InputText('##checkobs', state.AdminPeerItem)
-                ImGui.SameLine()
-                if ImGui.Button('Check') then
-                    state.AdminPeerAction = 'check'
-                    state.AdminPeerName = self:getPeerNameForIndex(adminPeerSelected)
-                    if state.AdminPeerName then
-                        print_msg('Check observed property \ay%s\ax for: \ay%s', state.AdminPeerItem, state.AdminPeerName)
-                    end
-                end
-                ImGui.SameLine()
-                if ImGui.Button('Drop') then
-                    state.AdminPeerAction = 'drop'
-                    state.AdminPeerName = self:getPeerNameForIndex(adminPeerSelected)
-                    if state.AdminPeerName then
-                        print_msg('Drop observed property \ay%s\ax for: \ay%s', state.AdminPeerItem, state.AdminPeerName)
-                    end
-                end
-                ImGui.Separator()
-                ImGui.TextColored(1, 0, 0, 1, 'BEWARE!')
-                if ImGui.Button('Restart Boxhud and Reload DanNet') then
-                    mq.cmdf('/multiline | /dga %s /multiline ; /plugin dannet unload noauto; /timed 10 /plugin dannet load noauto ; | /lua stop boxhud | /timed 20 /lua run boxhud |', state.WindowStates[self.Name].PeerGroup)
-                end
-                ImGui.EndTabItem()
-            end
+        if state.PeerSource == 'actors' and ImGui.BeginTabItem('Actors') then
+            ImGui.Text('Toon group: '..state.WindowStates[self.Name].PeerGroup)
+            ImGui.Text('Run BoxHUD on each character to share properties.')
+            if ImGui.Button('Refresh Properties') then comms.requestRefresh() end
+            ImGui.EndTabItem()
         end
 
         if ImGui.BeginTabItem('Configuration##'..self.Name) then
@@ -287,19 +262,10 @@ function WindowInput:draw(width, configPanel)
     ImGui.TextColored(1, 0, 1, 1, "Add New Window")
     ImGui.Separator()
     self.Name = helpers.DrawLabelAndTextInput('Name(*): ', '##newwindowname', self.Name, 'The name of the window to be added.')
-    if state.Settings['PeerSource'] == 'dannet' then
-        local peerGroupSelection = self.PeerGroup
-        if self.PeerGroup ~= 'all' and self.PeerGroup ~= 'zone' and self.PeerGroup ~= 'group' then
-            peerGroupSelection = 'other'
-        end
-        local currentSelection = peerGroupSelection
-        peerGroupSelection = helpers.DrawComboBox('Peer Group', peerGroupSelection, { 'all', 'group', 'zone', 'other' }, false)
-        if peerGroupSelection == 'other' then
-            if currentSelection ~= peerGroupSelection then self.PeerGroup = '' end
-            self.PeerGroup = helpers.DrawLabelAndTextInput('Enter a peer group name:', '##peergroup', self.PeerGroup, 'The DanNet Peer Group to source peers from. For a list of groups, use "/dnet info".')
-        else
-            self.PeerGroup = peerGroupSelection
-        end
+    if state.PeerSource == 'actors' then
+        local peerGroup = self.PeerGroup
+        if peerGroup == '' then peerGroup = nil end
+        self.PeerGroup = helpers.DrawComboBox('Toon Group', peerGroup or 'zone', {'all', 'group', 'zone'}, false)
     end
 
     ImGui.Text('Tabs: ')
@@ -370,7 +336,7 @@ function Window:draw(configPanel)
             configPanel:clearSelection()
         end
     end
-    helpers.DrawLabelAndTextValue('Peer Group: ', self.PeerGroup)
+    helpers.DrawLabelAndTextValue('Toon Group: ', self.PeerGroup)
     ImGui.Text('Tabs:')
     if self.Tabs then
         for tabIdx,tab in ipairs(self.Tabs) do

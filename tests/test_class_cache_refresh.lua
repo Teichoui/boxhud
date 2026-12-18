@@ -1,0 +1,12 @@
+local support = require('tests.support')
+local character = support.Character('alice', nil)
+support.state.Settings.Properties = {
+    ['Me.Class.ShortName'] = { Type = 'Observed', },
+}
+character.ActorValues = { ['Me.Class.ShortName'] = '', }
+support.observed['Me.Class.ShortName'] = ''
+character:updateCharacterProperties(100)
+character.ActorValues['Me.Class.ShortName'] = 'WAR'
+support.observed['Me.Class.ShortName'] = 'WAR'
+character:updateCharacterProperties(101)
+assert(character.ClassName == 'war', 'An empty initial class observation must not permanently disable class columns')

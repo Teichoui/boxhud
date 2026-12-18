@@ -5,10 +5,10 @@ Leftover stuff i didn't squeeze into a class somewhere, mostly shared info
 accessed from several places.
 --]]
 local state = {
-    Version = '2.9.0',
+    Version = '3.0.0',
 
     -- Get name once at startup so we don't get name while dead or anything weird
-    MyName = mq.TLO.Me.CleanName(),
+    MyName = nil,
 
     -- Destination for content loaded from boxhud-settings.lua
     Settings = {},
@@ -19,24 +19,20 @@ local state = {
 
     -- Whether to anonymize data in the Name column
     Anonymize = false,
-    -- Temporary storage for mq.cmd to be executed in main loop from a UI button
-    StoredCommand = nil,
-    -- Temporary storage for DanNet observer admin tasks to be performed in main loop
-    AdminPeerName = nil,
-    AdminAction = nil,
-    AdminPeerItem = '',
+    -- Commands queued for execution in the main loop
+    CommandQueue = {},
 
     -- Default peer source
-    PeerSource = 'dannet',
+    PeerSource = 'actors',
     -- Default observed property to use to determine characters class
     ClassVar = 'Me.Class.ShortName',
     -- Default observer polling interval (0.25 seconds)
     RefreshInterval = 250,
-    -- Default stale observed data timeout (60 seconds)
-    StaleDataTimeout = 60,
+    -- Default stale observed data timeout (30 seconds)
+    StaleDataTimeout = 30,
 
-    IsUsingDanNet = false,
     IsUsingNetBots = false,
+    NetBotsCheckPending = false,
 }
 
 return state

@@ -4,6 +4,7 @@ local Tab = require 'classes.config.tab'
 local Window = require 'classes.config.window'
 local utils = require 'utils.utils'
 local state = require 'state'
+local comms = require 'utils.comms'
 local lfs = require 'lfs'
 
 
@@ -13,8 +14,20 @@ local mq = require 'mq'
 
 local s = {}
 local settings_file = nil
+local FOLDER = 'boxhud'
 
 local function ValidateOptionalSettings()
+    state.Settings.Properties = state.Settings.Properties or {}
+    state.Settings.Tabs = state.Settings.Tabs or {}
+    local peerSource = state.Settings['PeerSource']
+    if peerSource == nil or peerSource == 'dannet' or peerSource == 'actors' then
+        state.PeerSource = 'actors'
+    elseif peerSource == 'netbots' then
+        state.PeerSource = 'netbots'
+    else
+        print_err('PeerSource must be either \'actors\', \'dannet\' or \'netbots\'')
+        return false
+    end
     if not state.Settings['Windows'] then
         print_msg('No windows defined, adding default')
         state.Settings['Windows'] = {
@@ -23,26 +36,20 @@ local function ValidateOptionalSettings()
         for _,tab in ipairs(state.Settings['Tabs']) do
             table.insert(state.Settings['Windows']['default']['Tabs'], tab['Name'])
         end
-        if state.Settings['PeerSource'] and state.Settings['PeerSource'] == 'dannet' then
-            print_msg('Setting default window peer group to %s', state.Settings['DanNetPeerGroup'])
-            state.Settings['Windows']['default']['PeerGroup'] = state.Settings['DanNetPeerGroup']
+        if state.PeerSource == 'actors' then
+            local defaultGroup = state.Settings['DanNetPeerGroup']
+            if defaultGroup == '' then defaultGroup = nil end
+            state.Settings['Windows']['default']['PeerGroup'] = defaultGroup or 'zone'
         end
     else
         for name,window in pairs(state.Settings['Windows']) do
             if window.SavePos == nil then window.SavePos = true end
+            if window.PeerGroup == nil or window.PeerGroup == '' then window.PeerGroup = 'zone' end
             state.Settings['Windows'][name] = Window(window)
         end
     end
 
-    if state.Settings['PeerSource'] then
-        if state.Settings['PeerSource'] ~= 'dannet' and  state.Settings['PeerSource'] ~= 'netbots' then
-            print_err('PeerSource must be either \'dannet\' or \'netbots\'')
-            return false
-        end
-        state.PeerSource = state.Settings['PeerSource']
-    end
-    if state.PeerSource == 'dannet' then
-        state.IsUsingDanNet = true
+    if state.PeerSource == 'actors' then
         local classPropertyFound = false
         local levelPropertyFound = false
         for propName, propSettings in pairs(state.Settings['Properties']) do
@@ -62,7 +69,10 @@ local function ValidateOptionalSettings()
         end
     elseif state.PeerSource == 'netbots' then
         state.IsUsingNetBots = true
-        if table.getn(state.Settings['Windows']) > 1 then
+        state.NetBotsCheckPending = true
+        local windowCount = 0
+        for _ in pairs(state.Settings['Windows']) do windowCount = windowCount + 1 end
+        if windowCount > 1 then
             print_err('NetBots only supports 1 window')
             return false
         end
@@ -89,6 +99,10 @@ local function ValidateOptionalSettings()
     end
     if state.Settings['StaleDataTimeout'] and type(state.Settings['StaleDataTimeout']) == 'number' then
         state.StaleDataTimeout = state.Settings['StaleDataTimeout']
+        if state.StaleDataTimeout < 10 then
+            print_msg('StaleDataTimeout %s is below the 10 second minimum, using 10', state.StaleDataTimeout)
+            state.StaleDataTimeout = 10
+        end
     end
     if not state.Settings['Colors'] then
         state.Settings['Colors'] = {}
@@ -149,6 +163,9 @@ local function ValidateSettings()
         valid,_ = tab:validate() and valid
         state.Settings['Tabs'][idx] = tab
     end
+    for _, window in pairs(state.Settings.Windows) do
+        valid = window:validate() and valid
+    end
     if not valid then
         print_err('Exiting due to invalid configuration. Review the output above.')
         mq.exit()
@@ -156,32 +173,47 @@ local function ValidateSettings()
 end
 
 s.LoadSettings = function(arg)
-    -- cleanup files
-    for file in lfs.dir(string.format('%s/boxhud/settings', mq.luaDir)) do
-        if file ~= '.' and file ~= '..' and file:find('boxhud%-settings%-.*%.lua') then
-            os.remove(string.format('%s/boxhud/settings/%s', mq.luaDir, file))
-        end
+    local characterFile = string.format('boxhud-settings-%s.lua', string.lower(mq.TLO.Me.Name()))
+    local server = mq.TLO.EverQuest.Server()
+    settings_file = arg[1] or characterFile
+    if not arg[1] and server and server ~= '' then
+        settings_file = string.format('boxhud-settings-%s-%s.lua', server:lower(), string.lower(mq.TLO.Me.Name()))
     end
-    settings_file = arg[1] or string.format('boxhud-settings-%s.lua', string.lower(mq.TLO.Me.Name()))
     local settings_path = string.format('%s/%s', mq.configDir, settings_file)
-    local old_settings_path = string.format('%s/boxhud/settings/%s', mq.luaDir, settings_file)
-    local default_settings_path = string.format('%s/boxhud/settings/%s', mq.luaDir, 'boxhud-settings.lua')
+    local characterPath = string.format('%s/%s', mq.configDir, characterFile)
+    local old_settings_path = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, arg[1] or characterFile)
+    local default_settings_path = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, 'boxhud-settings.lua')
 
     if utils.FileExists(settings_path) then
         print_msg('Loading settings from file: %s', settings_file)
         state.Settings = assert(loadfile(settings_path))()
-    elseif utils.FileExists(old_settings_path) then
-        -- copy old settings to new location in boxhud folder
-        print_msg('Moving lua/boxhud/settings/%s to config/%s', settings_file, settings_file)
-        utils.CopyFile(old_settings_path, settings_path)
+    elseif not arg[1] and utils.FileExists(characterPath) then
+        print_msg('Copying config/%s to config/%s', characterFile, settings_file)
+        if not utils.CopyFile(characterPath, settings_path) then
+            print_err('Could not write config/%s, using config/%s', settings_file, characterFile)
+            settings_file = characterFile
+            settings_path = characterPath
+        end
         print_msg('Loading settings from file: %s', settings_file)
         state.Settings = assert(loadfile(settings_path))()
+    elseif utils.FileExists(old_settings_path) then
+        -- copy old settings to new location in boxhud folder
+        print_msg('Moving lua/%s/settings/%s to config/%s', FOLDER, arg[1] or characterFile, settings_file)
+        if utils.CopyFile(old_settings_path, settings_path) then
+            print_msg('Loading settings from file: %s', settings_file)
+            state.Settings = assert(loadfile(settings_path))()
+        else
+            print_err('Could not write config/%s, loading lua/%s/settings/%s', settings_file, FOLDER, arg[1] or characterFile)
+            state.Settings = assert(loadfile(old_settings_path))()
+        end
     else
         print_msg('Loading default settings from file: boxhud-settings')
         -- Default settings
-        state.Settings = require('boxhud.settings.boxhud-settings')
+        state.Settings = require(FOLDER..'.settings.boxhud-settings')
         -- Copy defaults into toon specific settings
-        utils.CopyFile(default_settings_path, settings_path)
+        if not utils.CopyFile(default_settings_path, settings_path) then
+            print_err('Could not write config/%s', settings_file)
+        end
     end
 
     ValidateSettings()
@@ -190,6 +222,7 @@ end
 s.SaveSettings = function()
     local settings_path = string.format('%s/%s', mq.configDir, settings_file)
     mq.pickle(settings_path, state.Settings)
+    comms.propertiesChanged()
     return true
 end
 

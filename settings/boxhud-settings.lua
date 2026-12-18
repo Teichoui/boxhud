@@ -1,18 +1,20 @@
 --[[
 Settings file for boxhud.lua script.
 
-- PeerSource:           The source plugin to retrieve peers from. Either:
-                          - dannet
+- PeerSource:           The source to retrieve peers from. Either:
+                          - actors
                           - netbots
 
-- DanNetPeerGroup:      DanNet group to load peer data from. Options:
-  PeerGroup(deprecated)   - all: The All peer group
-                          - zone: The zone_servername_zonename peer group
+- DanNetPeerGroup:      Legacy default Actor peer group. Options:
+  PeerGroup(deprecated)   - all: All BoxHUD peers on this server
+                          - zone: The current zone and instance
+                          - group: Current group members, including yourself
                         
 - RefreshInterval:      Interval to poll observed data (separate from ImGui refresh rate)
 
 - StaleDataTimeout:     Number of seconds before removing stale observed data.
                         This applies to toons which have left the peer group (zoned, logged, etc.)
+                        Minimum 10, twice the 5 second full snapshot interval; smaller values are raised to 10.
 
 - Tabs:                 Describe the input to each tab to be displayed. 
                         Properties:
@@ -51,7 +53,10 @@ Settings file for boxhud.lua script.
                           - DependsOnName: (string)  Name of observed property used to check whether this
                                                      observer should be added
                           - DependsOnValue: (string) Acceptable values of the depended upon property
-                                                     for this observer to be added
+                                                     for this observer to be added. A comma separated
+                                                     list, matched as plain text and ignoring case
+                          - Inverse: (boolean)       Set to true to add the observer only when the depended
+                                                     upon property is NOT one of the DependsOnValue values
 
 - SpawnProperties:      List of Spawn properties which are based on spawn data of the observed Me.ID
                         Properties:
@@ -59,14 +64,14 @@ Settings file for boxhud.lua script.
                           - FromIDProperty: (string) Name of ID property to use for spawn search
 
 - NetBotsProperties:    List of NetBots properties to grab
-                        Incase ya still want to use some info from MQ2NetBots instead of DanNet
+                        Incase ya still want to use some info from MQ2NetBots instead of Actors
 
 --]]
 
 return {
     SchemaVersion = 2,
 
-    PeerSource = 'dannet',
+    PeerSource = 'actors',
     DanNetPeerGroup = 'zone',
 
     RefreshInterval = 250,

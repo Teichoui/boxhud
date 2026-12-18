@@ -1,3 +1,38 @@
+3.0.0
+- Replace MQ2DanNet with MQ Actors for sharing Observed properties and sending commands. Run BoxHUD on every character whose data you want; MQ2DanNet is no longer required
+- PeerSource accepts 'actors' (default), 'dannet' (runs as actors) or 'netbots'. Saving settings no longer rewrites 'dannet' to 'actors'
+- Window toon groups are 'all', 'zone' (same zone and instance) or 'group'
+- Each toon sends only values that changed, with a full snapshot every 5 seconds, instead of every value every 0.25 seconds. A toon that misses an update asks for a full snapshot
+- Ending BoxHUD tells the other toons, which remove it right away. Rows with no update for 10 seconds are greyed out until StaleDataTimeout removes them. StaleDataTimeout values below 10 seconds are raised to 10 so toons are not removed between full snapshots
+- Commands that cannot be delivered now print an error. Commands to a toon without BoxHUD are sent with /dex if MQ2DanNet is loaded, otherwise with /bct if MQ2EQBC is loaded
+- Commands are evaluated once, the way /dex does: on the sending toon unless they start with /noparse
+- Refresh, Refresh Properties and /bhadmin reset [name] ask for a full snapshot from one toon or all toons
+- Warn if the Actors post office does not answer within 10 seconds
+- Settings files are now named boxhud-settings-server-name.lua so characters with the same name on different servers do not share settings. An existing boxhud-settings-name.lua is copied to the new name on first start and kept
+- Fix NetBots toons that are not connected being read as connected
+- Fix errors on column, tab or property names with a percent sign, and Prettify erroring on inf or nan
+- Skip spawn searches for toons in another zone, update each toon once per loop, and skip display work while the HUD is hidden
+- Hide the Actors tab in NetBots mode
+2.9.1
+- Fix removeObserver looping forever (and spamming errors) if an observer would not drop
+- Fix observers that fail to add never being marked as failed. They now show ERR and are retried after 30 seconds. Reset observers retries right away
+- Fix `Inverse` on observed properties having no effect, and match DependsOnValue as plain text instead of a Lua pattern
+- Fix editing a property in the config tab resetting its Inverse setting
+- Fix tables re-sorting every frame (SortDirty was never cleared, and CurrentTab was read as currentTab)
+- Fix sort error that could happen when a column mixes numbers and text
+- Fix `/bhadmin reset all` erroring, make `/bhadmin reset <name>` ignore case and report unknown names
+- Fix button columns run on your own character not substituting #botName# in all cases
+- Fix errors when MQ2DanNet or MQ2NetBots returns no peer list
+- Fix NetBots 'only supports 1 window' check never triggering
+- Fix error when a window lists a tab that no longer exists, it now shows as '<name> (missing)'
+- Fix BotInZone treating a missing spawn id as in zone
+- Closing one window no longer hides the others, and /boxhud brings back any windows closed with their X button
+- Threshold columns now show non numeric values (such as ERR) instead of an empty cell
+- A bad file chosen in Import Configuration now reports one error instead of an error every frame
+- Deleting a tab, column or property that is still in use now says why it was refused
+- Ignore blank threshold rows in the add column form, and default Tabs and Properties when missing from a settings file
+- Import file chooser rescans the folder each time it opens
+- CopyFile no longer errors if a file is missing, and peers are compared item by item
 2.9.0
 - Add support for Themez, pick a theme from config tab -> Display Settings
 2.8.1

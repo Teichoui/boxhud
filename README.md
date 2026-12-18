@@ -6,9 +6,10 @@ A Lua / ImGui boxing HUD for EverQuest.
 
 - MQ
 - MQ2Lua
-- Either or both of:
-  - MQ2DanNet (to use DanNet peers/observers)
-  - MQ2EQBC+MQ2NetBots (to use netbots data)
+- Actors routing through the MacroQuest launcher
+- MQ2EQBC+MQ2NetBots only when using optional NetBots properties or discovering toons through NetBots
+
+Run BoxHUD on every character whose data or commands you want to use. MQ automatically discovers other computers on the same LAN. If they do not connect, configure `NetworkPeers` in MacroQuest.ini using their IPv4 addresses.
 
 # Installation
 
@@ -38,15 +39,27 @@ Toggle the window with:
 /boxhud
 ```
 
-Show help output:
+If a window was closed with its own close button, running `/boxhud` again brings all of the windows back.
+
+Show help output, or the running version:
 
 ```
 /bhhelp
+/bhversion
+```
+
+Admin commands. Admin mode hides the window while configuring the HUD:
+
+```
+/bhadmin                  -- toggle admin mode
+/bhadmin reset            -- request a full snapshot of Actor properties from all toons
+/bhadmin reset <name>     -- request a full snapshot from one toon (name is not case sensitive)
+/bhadmin anon             -- toggle showing class names instead of character names
 ```
 
 # Overview
 
-BoxHUD provides an alternative to a similar [MQ2NetBots/MQ2HUD based HUD](MQ2HUD/README.md). Instead, it uses observed properties from MQ2DanNet to watch various bits of information about all your peers. It is also still possible to use MQ2NetBots values if desired.
+BoxHUD provides an alternative to a similar [MQ2NetBots/MQ2HUD based HUD](MQ2HUD/README.md). It uses Actors subscriptions to collect configured properties from other characters running BoxHUD on the same server. It is also still possible to use MQ2NetBots values if desired.
 
 The default settings provided Includes the following properties:
 
@@ -62,16 +75,16 @@ General tab:
 Macro tab:
 - Macro Name -- the name of the currently running macro
 - Paused -- shows PAUSED if the currently running macro is paused
-- Pause macro button -- sends `/dex name /mqp` to the character
-- End macro button -- sends `/dex name /end` to the character
+- Pause macro button -- sends `/mqp` through Actors to the character
+- End macro button -- sends `/end` through Actors to the character
 
 XP tab:
 - Exp% -- current level experience percentage
 - AA Unspent -- current number of unspent AAs
 
 Additionally, the character names are buttons with the following function:
-- Left click -- Brings the character to the foreground with `/dex toonname /foreground`.
-- Right click -- Opens a context menu with some helpful buttons specific to the selected toon. Also includes a `Send Command` text input which will do `/dex toonname <text input>`
+- Left click -- Brings the character to the foreground with an Actors `/foreground` command.
+- Right click -- Opens a context menu with some helpful buttons specific to the selected toon. Also includes a `Send Command` text input which sends the text through Actors to that character
 
 These button actions are more just to play around with the capabilities provided by lua and ImGui. 
 
@@ -112,21 +125,17 @@ Configuration:
 
 ![](images/example-height-short.png)
 
-The script takes a few seconds to start up as it waits for the DanNet observers to be ready.
-Characters which log off or for some reason stop being available will go stale and be removed from the table after 30 seconds.
+Finding other toons can take up to five seconds. Each character samples requested properties in its main loop and sends only changed values directly to its subscribers, with a full snapshot every 5 seconds; clients can use different property configurations.
+Characters that stop publishing are removed after `StaleDataTimeout` (30 seconds by default, 10 seconds minimum). Closing the HUD window keeps publishing; `/boxhud` reopens it.
 
 # Configuration
-The configuration is stored in a separate Lua file, which is then included with `settings = require 'boxhud.settings.boxhud-settings'`.
+Settings are stored in the MQ config directory as `boxhud-settings-server-charactername.lua`, using the server short name. An existing `boxhud-settings-charactername.lua` is copied to the new name on first start and kept. Otherwise, on first start, defaults from `boxhud/settings/boxhud-settings.lua` are copied there. A settings filename can also be supplied as `/lua run boxhud custom-settings.lua`.
 
-By default, `boxhud-settings.lua` is included with the script. Upon startup, it will be copied to a character specific file `boxhud-settings-charactername.lua`.
-An existing `boxhud-settings-charactername.lua` will always take precedence over `boxhud-settings.lua`.
-A settings filename can also be provided when starting the script like `lua run boxhud boxhud-settings.lua`
-
-Note that since the settings are another lua file, its expecting the settings file to also be in the lua folder, rather than the config folder.
+Existing settings in `lua/boxhud/settings` are copied to config when no config copy exists; the original is retained. Existing `PeerSource='dannet'` settings run as `actors`, and the file keeps `dannet` when settings are saved. `Observed` properties keep their existing names and configuration format.
 
 Boxhud configuration is broken up into 4 main sections: Properties, Columns, Tabs and Windows.
 
-- Properties define what data you want to watch in the HUD. These can include DanNet observed properties, NetBots properties and Spawn properties.
+- Properties define what data you want to watch in the HUD. These can include Actors observed properties, NetBots properties and Spawn properties.
 - Columns define the display settings for a given property, such as whether it should only show for toons in the same zone as you, or whether it is a percentage value. They can also be used to define value mappings to display different text based on the value returned for a property.
 - Tabs define a group of columns to be displayed together.
 - Windows define individual ImGui windows to display, which allows for having separate groups of characters displayed in separate windows.
@@ -145,15 +154,15 @@ There are 3 types of properties: Observed, NetBots and Spawn.
   }
 ```
 
-Observed properties define a property for which a DanNet observer should be created for each toon, to monitor the value of that property from each toon.
+Observed properties are MQ expressions evaluated on the character supplying the value, then sent as strings through Actors. `NULL` values display as empty text. Dependency expressions are evaluated before their dependent properties; comma-separated dependency values match whole values without case sensitivity. `Inverse=true` requires a nonmatching value.
 
-Observing properties which are not defined on a toon can impact running macros. To avoid this, there are some optional settings which can be added to Observed property definitions to define conditions for when to create the observer for a given toon.
+Use dependency settings to avoid evaluating properties on characters that do not provide them, such as class-specific plugin properties.
 
 ```
   Properties = {
     ['CWTN.Mode'] = {
       ['Name']='CWTN.Mode',
-      ['Type='Observed',
+      ['Type']='Observed',
       ['DependsOnName']='Me.Class.ShortName',
       ['DependsOnValue']='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM'
     }
@@ -161,6 +170,10 @@ Observing properties which are not defined on a toon can impact running macros. 
 ```
 
 The example above would observe `CWTN.Mode` only on toons whose class is listed in `DependsOnValue`, which are the classes that have CWTN plugins available.
+
+`DependsOnValue` is a comma separated list, matched as plain text and ignoring case. Add `['Inverse']=true` to do the opposite, and observe the property only on toons whose value is **not** in the list.
+
+Using `Refresh` from the right click menu, `Refresh Properties` on the Actors tab, or `/bhadmin reset` requests a full snapshot right away.
 
 ### NetBots properties
 
@@ -235,7 +248,7 @@ Each button column specifies the command to run on click, for example:
         },
 ```
 
-The button `Action` supports replacement of the string `#botName#` with the name of the character in the row where the button exists.
+The button `Action` replaces `#botName#` with the row's character name. Existing `/dex #botName# <command>` actions are translated to addressed Actors commands without requiring DanNet. Other actions run locally. Button and Send Command expressions normally expand on the sending toon. Use `/noparse /dex #botName# <command>` in a button or `/noparse <command>` in the popup to expand the command on the receiving toon. UI and incoming commands are queued for the main loop.
 
 ## Tabs
 Each tab includes a name and list of columns to be included in that tab, for example:
@@ -259,31 +272,69 @@ Windows include a name and a list of tabs to be shown on the window.
 ```
     ['default'] = {
         Name='default',
+        PeerGroup='zone',
         Tabs={
             'General'
         }
     }
 ```
 
+`PeerGroup` chooses which toons the window shows. It can be:
+- `all`: every BoxHUD toon on the server
+- `zone`: toons in the same zone and instance
+- `group`: current group members, including yourself
+
+Omitted groups default to `zone`. Custom DanNet group names are not supported.
+
+Windows can be added, edited and deleted from the config tab.
+
+### Keeping characters of the same group together
+To sort characters by their EQ group, observe `Group.Leader`, add a column for it, and add that column to a tab. Clicking the column header sorts by it, and rows with the same group leader stay together:
+
+```
+  Properties = {
+    ['Group.Leader'] = { Name='Group.Leader', Type='Observed' }
+  }
+  Columns = {
+    ['Group'] = {
+      Name='Group',
+      Type='property',
+      Properties={all='Group.Leader'},
+      InZone=false
+    }
+  }
+```
+
 Some other configuration options include:
 
 ## PeerSource
-This can be set to **dannet** or **netbots** to specify whether the list of peers to display in the HUD should come from **MQ2DanNet** or **MQ2NetBots**.
+Use **actors** (default) or **netbots**. Actors discovery includes characters running this script on the same server. NetBots discovery remains optional; Observed values still require BoxHUD on the receiving character. Commands to a toon without BoxHUD are sent with `/dex` if MQ2DanNet is loaded, otherwise with `/bct` if MQ2EQBC is loaded.
 
-## DanNetPeerGroup
-This can be set to **all** or **zone** to use either the DanNet All peer group or the zone specific peer group.
-**Default**: zone
+## Window PeerGroup
+Use **all** for every current BoxHUD toon on the server, **zone** for the same zone and instance, or **group** for current group members including yourself. Omitted groups default to **zone**. Legacy `DanNetPeerGroup` is accepted for the default window. Custom DanNet group names are unsupported and must be replaced with one of these groups before startup.
 
 ## RefreshInterval
-Configure the delay for polling observed properties. Used in `mq.delay()` call.
+Configure the main-loop sampling delay in milliseconds. Used in `mq.delay()`.
 **Default**: 250 (0.25 seconds)
 
 ## StaleDataTimeout
-Configure the time in seconds before stale entries are removed from the displayed data.
-**Default**: 60
+Configure the time in seconds before entries without new snapshots are removed. Values below 10 seconds, twice the 5 second full snapshot interval, are raised to 10 so healthy toons are not removed between snapshots.
+**Default**: 30
 
 # Extra notes:
 - I'm far from (read: not at all) a Lua expert, so don't be too surprised if any Lua best practices haven't been followed here or things could be done in much more clean ways.
 - I'm open to suggestions / improvements :)
 - This is mostly just written as me wanting to explore some of the possibilities provided by the new Lua support
 - This is still very much a work in progress
+
+## Validation
+
+Run the LuaJIT regression suite with Python and `lupa` installed:
+
+```
+py -3 tests/run_tests.py
+```
+
+The suite uses real LuaJIT with mocked MQ/Actors/ImGui services. It does not replace a live check with two MQ clients. Before relying on the migration in game, check discovery, cross-machine routing, zone and instance changes, optional plugin expressions, remote buttons, restart recovery, and hide/reopen behavior.
+
+For automatic startup, add `/lua run boxhud` to the appropriate MQ `server_character.cfg` or `ingame.cfg` file on each client.

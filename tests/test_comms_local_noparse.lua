@@ -1,0 +1,6 @@
+local support = require('tests.comms_support')
+local alice = support.newClient('Alice', {}, {})
+alice.comms.tick()
+alice.comms.queueCommand('/noparse /echo ${Me.Name}')
+alice.comms.processCommands()
+assert(alice.commands[1] == '/noparse /echo ${Me.Name}', 'Local noparse commands must preserve the wrapper passed to MQ')
