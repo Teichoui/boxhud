@@ -67,6 +67,7 @@ end
 print_msg = function() end
 print_err = function() errors = errors + 1 end
 local settings = require('settings.settings')
+require('state').MyName = 'Alice'
 settings.LoadSettings({})
 assert(loadedLegacy, 'Legacy per-character settings must load')
 assert(#copiedPaths == 1, 'Legacy settings must copy into the config directory')

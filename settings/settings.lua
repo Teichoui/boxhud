@@ -173,11 +173,11 @@ local function ValidateSettings()
 end
 
 s.LoadSettings = function(arg)
-    local characterFile = string.format('boxhud-settings-%s.lua', string.lower(mq.TLO.Me.Name()))
+    local characterFile = string.format('boxhud-settings-%s.lua', state.MyName:lower())
     local server = mq.TLO.EverQuest.Server()
     settings_file = arg[1] or characterFile
     if not arg[1] and server and server ~= '' then
-        settings_file = string.format('boxhud-settings-%s-%s.lua', server:lower(), string.lower(mq.TLO.Me.Name()))
+        settings_file = string.format('boxhud-settings-%s-%s.lua', server:lower(), state.MyName:lower())
     end
     local settings_path = string.format('%s/%s', mq.configDir, settings_file)
     local characterPath = string.format('%s/%s', mq.configDir, characterFile)
