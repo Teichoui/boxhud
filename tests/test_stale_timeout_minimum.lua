@@ -24,6 +24,7 @@ loadfile = function() return function() return configuration end end
 print_msg = function(message, ...) table.insert(messages, string.format(message, ...)) end
 print_err = function() end
 local settings = require('settings.settings')
+require('state').MyName = 'Alice'
 local state = require('state')
 for _, case in ipairs({ { 3, 10, true, }, { 10, 10, false, }, { 20, 20, false, }, }) do
     configuration = { StaleDataTimeout = case[1], Properties = {}, Columns = {}, Tabs = {}, }

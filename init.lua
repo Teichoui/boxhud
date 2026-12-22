@@ -209,7 +209,7 @@ local function main()
         local name = mq.TLO.Me.Name()
         return mq.TLO.EverQuest.GameState() == 'INGAME' and name ~= nil and name ~= ''
     end)
-    state.MyName = mq.TLO.Me.Name()
+    state.MyName = (mq.TLO.Me.Name() or ''):gsub("'s[ _][Cc]orpse%d*$", '')
     if mq.TLO.EverQuest.GameState() ~= 'INGAME' or not state.MyName or state.MyName == '' then
         print_err('A logged-in character is required')
         return
