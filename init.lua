@@ -1,5 +1,5 @@
 --[[
-BoxHUD 3.1.0, originally by aquietone, Actors version maintained by Teichoui
+BoxHUD 3.1.0, originally by aquietone, Actors version maintained by Teichou
 https://www.redguides.com/community/resources/boxhud.2088/
 
 Recreates the traditional MQ2NetBots/MQ2HUD based HUD with an Actors

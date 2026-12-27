@@ -6,7 +6,7 @@ A Lua / ImGui boxing HUD for EverQuest.
 - In NetBots mode, toons are found through MQ2NetBots.
 - Commands to a toon that is not running BoxHUD are sent through MQ2DanNet or MQ2EQBC when one of them is loaded.
 
-BoxHUD was originally written by aquietone. Teichoui maintains this Actors version.
+BoxHUD was originally written by aquietone. Teichou maintains this Actors version.
 
 # Requirements
 

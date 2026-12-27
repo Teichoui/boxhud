@@ -399,7 +399,7 @@ function ConfigurationPanel:drawAbout()
     ImGui.TextColored(1, 0, 1, 1, 'About')
     ImGui.Separator()
     helpers.DrawLabelAndTextValue('Version: ', state.Version)
-    ImGui.Text('Originally written by aquietone. Actors version maintained by Teichoui.')
+    ImGui.Text('Originally written by aquietone. Actors version maintained by Teichou.')
 end
 
 function ConfigurationPanel:drawInfo(width)
