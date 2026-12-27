@@ -125,7 +125,11 @@ end
 
 local function ValidateSettings()
     local valid = true
-    valid = valid and ValidateOptionalSettings()
+    if not ValidateOptionalSettings() then
+        print_err('Exiting due to invalid configuration. Review the output above.')
+        mq.exit()
+        return
+    end
     if not state.Settings['Properties'] then
         state.Settings['Properties'] = {}
     end
@@ -226,21 +230,30 @@ s.SaveSettings = function()
     return true
 end
 
+local function ImportProperty(newProperties, propName, visited)
+    if not propName or visited[propName] then return end
+    visited[propName] = true
+    local propSettings = newProperties[propName]
+    if not propSettings or not propSettings.selected then return end
+    if state.Settings['Properties'][propName] then
+        print_err('Property \'%s\' already exists, skipping import.', propName)
+        return
+    end
+    ImportProperty(newProperties, propSettings.DependsOnName, visited)
+    ImportProperty(newProperties, propSettings.FromIDProperty, visited)
+    local property = Property(propSettings)
+    property['Name'] = propName
+    local valid,_ = property:validate()
+    if valid then
+        state.Settings['Properties'][propName] = property
+    end
+end
+
 s.ImportSettings = function(new_settings)
     if new_settings['Properties'] then
-        for propName,propSettings in pairs(new_settings['Properties']) do
-            if propSettings.selected then
-                if not state.Settings['Properties'][propName] then
-                    local property = Property(propSettings)
-                    property['Name'] = propName
-                    local valid,_ = property:validate()
-                    if valid then
-                        state.Settings['Properties'][propName] = property
-                    end
-                else
-                    print_err('Property \'%s\' already exists, skipping import.', propName)
-                end
-            end
+        local visited = {}
+        for propName in pairs(new_settings['Properties']) do
+            ImportProperty(new_settings['Properties'], propName, visited)
         end
     end
     if new_settings['Columns'] then

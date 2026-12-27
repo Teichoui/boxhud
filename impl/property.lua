@@ -5,6 +5,7 @@ local PropertyInput = require 'classes.inputs.propertyinput'
 local helpers = require 'utils.uihelpers'
 local state = require 'state'
 local settings = require 'settings.settings'
+local utils = require 'utils.utils'
 
 function PropertyInput:toProperty()
     local property = Property({})
@@ -51,12 +52,21 @@ function PropertyInput:updateWarning()
     local propertyType = self.Type
     local warningText = nil
     if propertyType == 1 then
-        local prefix = propertyName:gsub('%..*', ''):gsub('%[.*', '')
-        local suffix = propertyName:gsub('.*%.', '')
-        if not mq.TLO[prefix] then
-            warningText = string.format('TLO "%s" doesn\'t look familiar.', prefix)
-        elseif suffix ~= prefix and not mq.TLO[prefix][suffix] then
-            warningText = string.format('"%s" TLO Member "%s" doesn\'t look familiar', prefix, suffix)
+        local current = mq.TLO
+        local parent = nil
+        for _, segment in ipairs(utils.Split((propertyName:gsub('%b[]', '[]')), '.')) do
+            local member = segment:gsub('%[.*', '')
+            current = current[member]
+            if not current then
+                if parent then
+                    warningText = string.format('"%s" TLO Member "%s" doesn\'t look familiar', parent, member)
+                else
+                    warningText = string.format('TLO "%s" doesn\'t look familiar.', member)
+                end
+                break
+            end
+            if segment:find('[', 1, true) then break end
+            parent = member
         end
     elseif propertyType == 2 then
         if not mq.TLO['NetBots'] or not mq.TLO['NetBots'][propertyName] then

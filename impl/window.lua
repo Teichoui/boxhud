@@ -226,6 +226,8 @@ function WindowInput:toWindow()
     if self.size then
         window.size = {w=self.size.w, h=self.size.h}
     end
+    window.Transparency = self.Transparency
+    window.TitleBar = self.TitleBar
     window.Locked = self.Locked
     window.SavePos = self.SavePos
     window.OverrideWindowName = self.OverrideWindowName
@@ -249,6 +251,8 @@ function WindowInput:fromWindow(window)
     if window.size then
         o.size = {w=window.size.w, h=window.size.h}
     end
+    o.Transparency = window.Transparency
+    o.TitleBar = window.TitleBar
     o.Locked = window.Locked
     o.SavePos = window.SavePos
     o.OverrideWindowName = window.OverrideWindowName

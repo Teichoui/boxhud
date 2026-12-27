@@ -223,9 +223,13 @@ function Character:drawColumnProperty(column)
             value = self.Properties[column.Properties['all']]
         end
         local thresholds = column.Thresholds
-        if value and value ~= 'NULL' then
-            if column.Mappings and column.Mappings[value] then
-                value = column.Mappings[value]
+        if value ~= nil and value ~= 'NULL' then
+            if column.Mappings then
+                if type(value) == 'boolean' and column.Mappings[value] == nil then
+                    value = column.Mappings[tostring(value):upper()] or value
+                else
+                    value = column.Mappings[value] or value
+                end
             end
             SetText(tostring(value), thresholds, column.Ascending, column.Percentage, column.Color, column.Prettify)
         end
@@ -236,6 +240,11 @@ function Character:drawColumnButton(columnName, columnAction)
     if ImGui.SmallButton(columnName..'##'..self.Name) then
         comms.queueCommand((columnAction:gsub('#botName#', self.Name)))
     end
+end
+
+local function readMember(source, name)
+    local member = source and source[name]
+    return member and member()
 end
 
 function Character:updateCharacterProperties(currTime)
@@ -275,9 +284,9 @@ function Character:updateCharacterProperties(currTime)
             if not netBot then
                 properties[propName] = nil
             elseif propName:find('Class') then
-                properties[propName] = tostring(netBot[propName])
+                properties[propName] = netBot[propName] and tostring(netBot[propName])
             else
-                local tempValue = netBot[propName]()
+                local tempValue = readMember(netBot, propName)
                 if type(tempValue) == 'number' then
                     tempValue = string.format("%.2f", tempValue)
                 end
@@ -294,10 +303,10 @@ function Character:updateCharacterProperties(currTime)
                 properties[propName] = nil
                 if properties.BotInZone and sourceId and sourceId > 0 and source
                     and (source.Type == 'Observed' or source.Type == 'NetBots' and netBot and netBot.InZone()) then
-                    properties[propName] = mq.TLO.Spawn('id '..sourceId)[propName]()
+                    properties[propName] = readMember(mq.TLO.Spawn('id '..sourceId), propName)
                 end
             else
-                local tempValue = charSpawnData and charSpawnData[propName]()
+                local tempValue = readMember(charSpawnData, propName)
                 if type(tempValue) == 'number' then
                     properties[propName] = string.format("%.2f", tempValue)
                 else
