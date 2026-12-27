@@ -33,6 +33,9 @@ function Property:validate()
                 print_err('%s', message)
                 return false, message
             end
+            if self.DependsOnName and state.Settings['Properties'][self.DependsOnName].Type ~= 'Observed' then
+                print_err('[Properties %s] DependsOnName=%s is not an Observed property, so this property may stay blank', self.Name, self.DependsOnName)
+            end
             if type(self.DependsOnValue) == 'number' then self.DependsOnValue = tostring(self.DependsOnValue) end
             if self.DependsOnValue ~= nil and type(self.DependsOnValue) ~= 'string' then
                 message = 'DependsOnValue must be a string or number.'

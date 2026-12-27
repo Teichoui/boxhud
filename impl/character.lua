@@ -194,8 +194,9 @@ function Character:drawNameButton()
         col = state.Settings.Colors.NotInZone or {1,0,0}
     end
     ImGui.PushStyleColor(ImGuiCol.Text, col[1], col[2], col[3], 1)
-    if state.Settings.Columns.Name.IncludeLevel and self.Properties['Me.Level'] then
-        buttonText = buttonText .. ' (' .. self.Properties['Me.Level'] .. ')'
+    local level = tonumber(self.Properties['Me.Level']) or tonumber(self.Properties['Level'])
+    if state.Settings.Columns.Name.IncludeLevel and level then
+        buttonText = buttonText .. ' (' .. level .. ')'
     end
 
     if ImGui.SmallButton(buttonText..'##'..self.Name) then
@@ -205,27 +206,36 @@ function Character:drawNameButton()
     self:drawContextMenu()
 end
 
+function Character:getColumnValue(column)
+    local value = 'NULL'
+    if column.Properties[self.ClassName] then
+        value = self.Properties[column.Properties[self.ClassName]]
+    elseif column.Properties.ranged and ranged[self.ClassName] then
+        value = self.Properties[column.Properties['ranged']]
+    elseif column.Properties.hybrids and hybrids[self.ClassName] then
+        value = self.Properties[column.Properties['hybrids']]
+    elseif column.Properties.caster and casters[self.ClassName] then
+        value = self.Properties[column.Properties['caster']]
+    elseif column.Properties.melee and melee[self.ClassName] then
+        value = self.Properties[column.Properties['melee']]
+    end
+    if (value == 'NULL' or value == '') and column.Properties['all'] then
+        value = self.Properties[column.Properties['all']]
+    end
+    return value
+end
+
 function Character:drawColumnProperty(column)
     if not column.InZone or self.Properties.BotInZone then
-        local value = 'NULL'
-        if column.Properties[self.ClassName] then
-            value = self.Properties[column.Properties[self.ClassName]]
-        elseif column.Properties.ranged and ranged[self.ClassName] then
-            value = self.Properties[column.Properties['ranged']]
-        elseif column.Properties.hybrids and hybrids[self.ClassName] then
-            value = self.Properties[column.Properties['hybrids']]
-        elseif column.Properties.caster and casters[self.ClassName] then
-            value = self.Properties[column.Properties['caster']]
-        elseif column.Properties.melee and melee[self.ClassName] then
-            value = self.Properties[column.Properties['melee']]
-        end
-        if (value == 'NULL' or value == '') and column.Properties['all'] then
-            value = self.Properties[column.Properties['all']]
-        end
+        local value = self:getColumnValue(column)
         local thresholds = column.Thresholds
-        if value and value ~= 'NULL' then
-            if column.Mappings and column.Mappings[value] then
-                value = column.Mappings[value]
+        if value ~= nil and value ~= 'NULL' then
+            if column.Mappings then
+                if type(value) == 'boolean' and column.Mappings[value] == nil then
+                    value = column.Mappings[tostring(value):upper()] or value
+                else
+                    value = column.Mappings[value] or value
+                end
             end
             SetText(tostring(value), thresholds, column.Ascending, column.Percentage, column.Color, column.Prettify)
         end
@@ -236,6 +246,11 @@ function Character:drawColumnButton(columnName, columnAction)
     if ImGui.SmallButton(columnName..'##'..self.Name) then
         comms.queueCommand((columnAction:gsub('#botName#', self.Name)))
     end
+end
+
+local function readMember(source, name)
+    local member = source and source[name]
+    return member and member()
 end
 
 function Character:updateCharacterProperties(currTime)
@@ -275,9 +290,9 @@ function Character:updateCharacterProperties(currTime)
             if not netBot then
                 properties[propName] = nil
             elseif propName:find('Class') then
-                properties[propName] = tostring(netBot[propName])
+                properties[propName] = netBot[propName] and tostring(netBot[propName])
             else
-                local tempValue = netBot[propName]()
+                local tempValue = readMember(netBot, propName)
                 if type(tempValue) == 'number' then
                     tempValue = string.format("%.2f", tempValue)
                 end
@@ -294,10 +309,10 @@ function Character:updateCharacterProperties(currTime)
                 properties[propName] = nil
                 if properties.BotInZone and sourceId and sourceId > 0 and source
                     and (source.Type == 'Observed' or source.Type == 'NetBots' and netBot and netBot.InZone()) then
-                    properties[propName] = mq.TLO.Spawn('id '..sourceId)[propName]()
+                    properties[propName] = readMember(mq.TLO.Spawn('id '..sourceId), propName)
                 end
             else
-                local tempValue = charSpawnData and charSpawnData[propName]()
+                local tempValue = readMember(charSpawnData, propName)
                 if type(tempValue) == 'number' then
                     properties[propName] = string.format("%.2f", tempValue)
                 else

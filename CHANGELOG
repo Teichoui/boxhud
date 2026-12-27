@@ -1,3 +1,18 @@
+3.0.1
+- Use the character name when BoxHUD starts while the toon is a corpse
+- Sort columns by the property each toon shows, including class-specific properties such as Spell/Disc
+- Spawn and NetBots properties that name an unknown member show a blank cell instead of ending the script
+- Show false values. TRUE and FALSE mappings also apply to Spawn and NetBots values
+- Windows take their name from their settings key, and tabs without columns or windows without tabs no longer cause errors
+- Unlocking a window is saved, and saving an edited window under a new name keeps Transparency and Title Bar
+- Import selected properties in dependency order, and only list .lua files to import
+- A column can no longer be saved over the built-in Name column
+- Name includes Level works with NetBots
+- Warn when DependsOnName is not an Observed property, and stop warning about valid dotted or indexed property names
+- Deleting a window can no longer end the script
+- An invalid PeerSource prints a message and exits
+- /bhadmin hides the HUD again after /boxhud was used to show it
+
 3.0.0
 - Replace MQ2DanNet with MQ Actors for sharing Observed properties and sending commands. Run BoxHUD on every character whose data you want; MQ2DanNet is no longer required
 - PeerSource accepts 'actors' (default), 'dannet' (runs as actors) or 'netbots'. Saving settings no longer rewrites 'dannet' to 'actors'

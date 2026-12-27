@@ -337,7 +337,7 @@ function ConfigurationPanel:drawImport()
         end
     end
     if filedialog.is_file_selector_open() then
-        filedialog.draw_file_selector(mq.configDir, '.lua')
+        filedialog.draw_file_selector(mq.configDir, '%.lua$')
     end
     if not filedialog.is_file_selector_open() and filedialog.get_filename() ~= '' then
         self.ImportFileName = filedialog.get_filename()

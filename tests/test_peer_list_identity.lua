@@ -18,3 +18,6 @@ assert(window.PeersDirty and window.SortedPeers == nil, 'A changed peer list mus
 assert(support.state.Characters.annb and support.state.Characters.obc, 'Replacement peers must have character records')
 assert(utils.DoTablesMatch({'ann', 'bobc'}, {'ann', 'bobc'}))
 assert(not utils.DoTablesMatch({'ann'}, {'ann', 'bobc'}))
+support.state.Settings.Windows = {}
+window:refreshPeers()
+assert(#window.Peers == 2, 'Refreshing a deleted window must do nothing')

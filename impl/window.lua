@@ -14,6 +14,16 @@ local tableRandom = math.random(1,100)
 
 local current_sort_specs = {}
 local current_columns = {}
+local function GetSortValue(name, column)
+    local character = state.Characters[name]
+    local value = nil
+    if character and character.Properties and (not column.InZone or character.Properties.BotInZone) then
+        value = character:getColumnValue(column)
+    end
+    if value == nil or value == 'NULL' then value = -1 end
+    return tostring(value)
+end
+
 local function CompareWithSortSpecs(a, b)
     for n = 1, current_sort_specs.SpecsCount, 1 do
         -- Here we identify columns using the ColumnUserID value that we ourselves passed to TableSetupColumn()
@@ -28,15 +38,12 @@ local function CompareWithSortSpecs(a, b)
         end
         local aVal = nil
         local bVal = nil
-        if column.Name == 'Name' or not column.Properties or not column.Properties.all then
+        if column.Name == 'Name' or not column.Properties then
             aVal = tostring(a)
             bVal = tostring(b)
-        elseif (state.Characters[a] and state.Characters[a].Properties) and (state.Characters[b] and state.Characters[b].Properties) then
-            aVal = tostring((state.Characters[a] and state.Characters[a].Properties[column.Properties.all]) or -1)
-            bVal = tostring((state.Characters[b] and state.Characters[b].Properties[column.Properties.all]) or -1)
         else
-            aVal = tostring(a)
-            bVal = tostring(b)
+            aVal = GetSortValue(a, column)
+            bVal = GetSortValue(b, column)
         end
         local aNum, bNum = tonumber(aVal), tonumber(bVal)
         if aNum ~= nil and bNum ~= nil then
@@ -160,9 +167,7 @@ function Window:drawTabs()
     if ImGui.Button(lockedIcon) then
         --ImGuiWindowFlags.NoMove
         self.Locked = not self.Locked
-        if self.Locked then
-            settings.SaveSettings()
-        end
+        settings.SaveSettings()
     end
     ImGui.SameLine()
     if ImGui.BeginTabBar('BOXHUDTABS##'..self.Name, ImGuiTabBarFlags.Reorderable) then
@@ -226,6 +231,8 @@ function WindowInput:toWindow()
     if self.size then
         window.size = {w=self.size.w, h=self.size.h}
     end
+    window.Transparency = self.Transparency
+    window.TitleBar = self.TitleBar
     window.Locked = self.Locked
     window.SavePos = self.SavePos
     window.OverrideWindowName = self.OverrideWindowName
@@ -249,6 +256,8 @@ function WindowInput:fromWindow(window)
     if window.size then
         o.size = {w=window.size.w, h=window.size.h}
     end
+    o.Transparency = window.Transparency
+    o.TitleBar = window.TitleBar
     o.Locked = window.Locked
     o.SavePos = window.SavePos
     o.OverrideWindowName = window.OverrideWindowName
