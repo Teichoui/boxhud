@@ -249,7 +249,11 @@ function ConfigurationPanel:drawDisplaySettings()
     window.Theme = DrawThemeComboBox('Theme', window.Theme, theme.Theme, 'Select a ThemeZ theme')
     ImGui.Separator()
     ImGui.Text('All windows on this toon:')
-    state.Settings.AcceptCommands = helpers.DrawCheckBox('Accept commands from other toons: ', '##acceptcommands', state.Settings.AcceptCommands, 'Let your other toons run commands on this toon with BoxHUD buttons and Send Command.')
+    local acceptCommands = helpers.DrawCheckBox('Accept commands from other toons: ', '##acceptcommands', state.Settings.AcceptCommands, 'Let your other toons run commands on this toon with BoxHUD buttons and Send Command. Saved as soon as you change it.')
+    if acceptCommands ~= state.Settings.AcceptCommands then
+        state.Settings.AcceptCommands = acceptCommands
+        settings.SaveSettings()
+    end
     local nameColumn = state.Settings.Columns.Name
     nameColumn['IncludeLevel'] = helpers.DrawCheckBox('Name includes Level: ', '##namewithlevel', nameColumn['IncludeLevel'], 'Check this box to toggle showing name and level together in the Name column.')
     ImGui.Text('Column Text Colors:')

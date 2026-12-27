@@ -151,10 +151,9 @@ function Column:validate()
             print_err('[Column %s] %s', self.Name, message)
             valid = false
         end
-        if self.Color ~= nil and not utils.IsColor(self.Color) then
-            message = 'Column \'Color\' must be three numbers'
-            print_err('[Column %s] %s', self.Name, message)
-            valid = false
+        if not utils.IsColor(self.Color) then
+            if self.Color then print_err('[Column %s] Column \'Color\' must be three numbers, ignoring it', self.Name) end
+            self.Color = nil
         end
     elseif self.Type == 'button' then
         if not self.Action or type(self.Action) ~= 'string' then

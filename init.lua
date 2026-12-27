@@ -192,7 +192,7 @@ local function Admin(action, name)
     end
 end
 
-local function Command(action, name)
+local function Command(action, name, target)
     action = action and action:lower()
     if action == nil or action == 'toggle' then
         ToggleHud()
@@ -203,7 +203,7 @@ local function Command(action, name)
     elseif action == 'stop' or action == 'end' then
         StopScript()
     elseif action == 'admin' then
-        Admin()
+        Admin(name, target)
     else
         Admin(action, name)
     end

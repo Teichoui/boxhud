@@ -363,7 +363,7 @@ local function sendCommand(target, command, generation, queuedAt)
         else
             print_err('BoxHUD restarted on \ay%s\ar before the command was sent', target)
         end
-    elseif subscriptions[name] or endedAt and endedAt >= queuedAt then
+    elseif subscriptions[name] and mq.gettime() - subscriptions[name].updated <= state.StaleDataTimeout * 1000 or endedAt and endedAt >= queuedAt then
         print_err('BoxHUD stopped responding on \ay%s\ar before the command was sent', target)
     elseif mq.TLO.Plugin('mq2dannet').IsLoaded() then
         mq.cmdf('/noparse /dex %s %s', target, command)

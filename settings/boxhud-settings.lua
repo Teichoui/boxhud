@@ -13,7 +13,7 @@ Settings file for boxhud.lua script.
 - RefreshInterval:      Milliseconds between readings, from 50 to 5000 (separate from ImGui refresh rate)
 
 - StaleDataTimeout:     Number of seconds before removing stale observed data.
-                        This applies to toons which have left the toon group (zoned, logged, etc.)
+                        This applies to toons which have stopped sending data (camped, crashed, etc.)
                         Minimum 10, twice the 5 second full snapshot interval; smaller values are raised to 10.
 
 - AcceptCommands:       Set to false to refuse commands from other toons. Defaults to true.
@@ -51,7 +51,20 @@ Settings file for boxhud.lua script.
                           - Ascending: (boolean)  Set to true if higher value is better (green)
                                                   For example, PctHPs Ascending=true so 100% hp is green
                           - InZone: (boolean)     Only use this property when BotInZone == true
+                          - Prettify: (boolean)   Show 1,000 instead of 1000
+                          - Color: (table)        Red, green and blue from 0 to 1, such as {1,0.5,0}. Used for
+                                                  every value instead of the threshold and true/false colors.
+                                                  Set OwnColor=true as well so the editor keeps it
+                          - IncludeLevel: (boolean) Name column only. Show the level after the name
                           - Action: (string)      The command to execute if the column type is button
+
+- Windows:              Describe each HUD window, keyed by window name. A default window with every
+                        tab is added when there are none. Properties:
+                          - PeerGroup: (string)   all, zone or group
+                          - Tabs: (table)         Names of the tabs to show in the window
+
+- Colors:               Text colors, each as red, green and blue from 0 to 1. Easiest to change in
+                        Configuration > Display Settings
 
 - Properties:           Describe the data to read, keyed by property name.
                         Properties:

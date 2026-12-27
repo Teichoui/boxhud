@@ -39,3 +39,11 @@ assert(#errors == 1 and errors[1]:find('does not accept commands', 1, true))
 alice.comms.queueCommand('/mqp', 'Zed')
 alice.comms.processCommands()
 assert(alice.commands[1] == '/noparse /dex Zed /mqp', 'A toon that never ran BoxHUD must still use DanNet')
+alice.state.StaleDataTimeout = 10
+restarted.state.Settings.AcceptCommands = true
+support.connect(alice, restarted)
+support.time = support.time + 10250
+alice.comms.tick()
+alice.comms.queueCommand('/mqp', 'Bob')
+alice.comms.processCommands()
+assert(alice.commands[2] == '/noparse /dex Bob /mqp', 'A toon that timed out must use DanNet again')

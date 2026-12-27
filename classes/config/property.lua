@@ -26,7 +26,7 @@ function Property:validate()
                     print_err('Adding CWTN properties without limiting the classes they apply to will almost certainly break macros on non-CWTN boxes!')
                 end
             end
-            if self.DependsOnName ~= nil and type(self.DependsOnName) ~= 'string' then
+            if self.DependsOnName and type(self.DependsOnName) ~= 'string' then
                 message = 'DependsOnName must be a string.'
                 print_err('[Properties %s] %s', self.Name, message)
                 return false, message

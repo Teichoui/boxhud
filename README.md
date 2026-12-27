@@ -287,7 +287,7 @@ Set to **false** to refuse commands from other toons.
 
 # Running the tests
 
-The tests need Python with `lupa` installed:
+The tests are in the [GitHub repository](https://github.com/Teichoui/boxhud), not in the download. They need Python with `lupa` installed:
 
 ```
 py -3 tests/run_tests.py

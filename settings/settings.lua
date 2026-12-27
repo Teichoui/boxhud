@@ -21,7 +21,7 @@ local function ValidateSections()
     local valid = true
     for _, section in ipairs({'Properties', 'Columns', 'Tabs', 'Windows'}) do
         local entries = state.Settings[section]
-        if entries ~= nil and type(entries) ~= 'table' then
+        if entries and type(entries) ~= 'table' then
             print_err('%s must be a table', section)
             valid = false
         else

@@ -368,10 +368,10 @@ function Window:drawTheme()
     end
     for styleId, styleData in pairs(selected.Style or {}) do
         if styleData.Size ~= nil then
-            ImGui.PushStyleVar(styleId, styleData.Size)
+            ImGui.PushStyleVar(ImGuiStyleVar[styleData.PropertyName] or styleId, styleData.Size)
             styleCount = styleCount + 1
         elseif styleData.X ~= nil then
-            ImGui.PushStyleVar(styleId, styleData.X, styleData.Y)
+            ImGui.PushStyleVar(ImGuiStyleVar[styleData.PropertyName] or styleId, styleData.X, styleData.Y)
             styleCount = styleCount + 1
         end
     end

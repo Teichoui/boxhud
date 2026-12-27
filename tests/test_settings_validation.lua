@@ -29,7 +29,7 @@ for _, case in ipairs({
     { 'broken', 'unexpected symbol', }, { 5, 'Unable to read', },
     { { Properties = 'x', }, 'Properties must be a table', }, { { Properties = { ['Me.Level'] = 'Observed', }, }, '[Properties Me.Level] must be a table', },
     { { Columns = { [1] = {}, }, }, '[Columns 1] needs a name', }, { { Columns = { HP = { Properties = { all = {}, }, }, }, }, 'must be non-empty', },
-    { { Columns = { HP = { Properties = {}, Mappings = { A = {}, }, }, }, }, "'Mappings' must map", }, { { Columns = { HP = { Properties = {}, Color = { 1, }, }, }, }, "'Color' must be three numbers", },
+    { { Columns = { HP = { Properties = {}, Mappings = { A = {}, }, }, }, }, "'Mappings' must map", },
     { { Tabs = { 'General', }, }, '[Tabs 1] must be a table', }, { { Tabs = { { Name = 'General', Columns = { {}, }, }, }, }, 'must be non-empty', },
     { { Windows = { default = true, }, }, '[Windows default] must be a table', }, { { Windows = { default = { Tabs = { 5, }, }, }, }, 'must be non-empty', },
     { { AcceptCommands = 'no', }, 'AcceptCommands must be true or false', },
@@ -51,5 +51,10 @@ assert(state.RefreshInterval == 50 and output:find('RefreshInterval', 1, true))
 assert(state.Settings.Colors.Low[1] == 1 and state.Settings.AcceptCommands == true)
 assert(getmetatable(state.Settings.Columns.Name) == Column, 'The built-in Name column must be usable in the Configuration tab')
 assert(state.Settings.Columns.Up.Mappings.TRUE == 'UP' and state.Settings.Columns.Up.Mappings.FALSE == 'false')
+valid, output = load({ Properties = { A = { Type = 'Observed', DependsOnName = false, }, }, Tabs = false, Windows = false,
+    Columns = { HP = { Properties = {}, Color = { 1, }, }, MP = { Properties = {}, Color = false, }, }, })
+assert(valid and exits == 0 and state.Settings.Columns.HP.Color == nil and state.Settings.Columns.MP.Color == nil, output)
+assert(output:find("'Color' must be three numbers, ignoring it", 1, true))
+assert(load({ Properties = false, Columns = false, }), 'Sections set to false must load as empty')
 valid = load({ Properties = { ['Me.Class'] = { Type = 'Observed', }, }, })
 assert(valid and state.ClassVar == 'Me.Class', 'Me.Class must still work alone')

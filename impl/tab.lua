@@ -83,9 +83,9 @@ function TabInput:draw(width, configPanel)
             end
             if not foundExisting then
                 table.insert(state.Settings['Tabs'], tab)
-                if state.PeerSource == 'netbots' then
-                    table.insert(state.Settings['Windows'][configPanel.Name].Tabs, tab.Name)
-                end
+            end
+            if state.PeerSource == 'netbots' and not tab:references(false) then
+                table.insert(state.Settings['Windows'][configPanel.Name].Tabs, tab.Name)
             end
             settings.SaveSettings()
             configPanel:clearSelection()

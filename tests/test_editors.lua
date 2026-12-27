@@ -112,6 +112,10 @@ local tabInput = require('classes.inputs.tabinput')()
 tabInput.Name = 'Second'
 tabInput:draw(400, panel)
 assert(table.concat(state.Settings.Windows.default.Tabs, ',') == 'First,Second', 'A new NetBots tab must be shown in the window')
+state.Settings.Windows.default.Tabs = { 'First', }
+tabInput:draw(400, panel)
+tabInput:draw(400, panel)
+assert(table.concat(state.Settings.Windows.default.Tabs, ',') == 'First,Second' and #state.Settings.Tabs == 1, 'Saving a hidden NetBots tab must show it once')
 ImGui.SmallButton = function(label) return label == 'Delete##Second' end
 panel.SelectedItem = 1
 state.Settings.Tabs[1]:draw(panel)
