@@ -4,15 +4,15 @@ The PropertyInput class holds the inputs for creating a new Property
 local BaseClass = require 'classes.base'
 local Input = require 'classes.inputs.input'
 
-local PropertyInput = BaseClass(Input(), function(p)
-    p.Type=1
-    p.DependsOnName=''
-    p.DependsOnValue=''
-    p.Inverse=false
-    p.FromIDProperty=''
-    p.showsavewarning = false
-    p.savewarningname = ''
-    p.saveWarningType = nil
+local PropertyInput = BaseClass(Input(), function(input)
+    input.Type=1
+    input.DependsOnName=''
+    input.DependsOnValue=''
+    input.Inverse=false
+    input.FromIDProperty=''
+    input.showsavewarning = false
+    input.savewarningname = ''
+    input.saveWarningType = nil
 end)
 
 return PropertyInput

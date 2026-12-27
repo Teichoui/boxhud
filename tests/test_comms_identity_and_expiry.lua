@@ -22,7 +22,7 @@ alice.receive({sender = {server = 'test', character = 'Alice'}, content = accept
 assert(alice.state.Characters.alice.ActorValues['Me.PctHPs'] == '95', 'Self-delivered actor messages must be ignored')
 alice.receive({sender = {server = 'test', character = 'Charlie'}, content = acceptedState})
 assert(not alice.state.Characters.charlie, 'An unsolicited snapshot must not create a toon')
-assert(#alice.comms.getPeers('zone') == 2)
+assert(#alice.comms.getToons('zone') == 2)
 support.time = support.time + 5001
 bob.comms.requestRefresh()
 bob.comms.tick()
@@ -36,10 +36,10 @@ bob.values['Me.PctHPs'] = '63'
 bob.comms.tick()
 assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '63')
 support.time = support.time + 30001
-assert(#alice.comms.getPeers('all') == 0, 'Stale state must stop appearing before the next cleanup tick')
+assert(#alice.comms.getToons('all') == 0, 'Stale state must stop appearing before the next cleanup tick')
 alice.comms.tick()
-assert(alice.state.Characters.bob == nil and alice.state.Characters.charlie == nil, 'Expired peers must be removed')
-assert(#alice.comms.getPeers('all') == 1, 'The local character must remain active after cleanup')
+assert(alice.state.Characters.bob == nil and alice.state.Characters.charlie == nil, 'Expired toons must be removed')
+assert(#alice.comms.getToons('all') == 1, 'The local character must remain active after cleanup')
 alice.receive({sender = {server = 'test', character = 'Bob'}, content = cased})
 assert(not alice.state.Characters.bob, 'A delayed snapshot must not revive a purged toon')
 local receive = alice.receive

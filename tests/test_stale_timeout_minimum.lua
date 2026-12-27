@@ -16,6 +16,10 @@ package.preload['actors'] = function() return {} end
 package.preload['lfs'] = function() return {} end
 package.preload['utils.utils'] = function()
     return {
+        LoadTable = function(path) return loadfile(path)() end,
+        IsColor = function() return false end,
+        IsWritable = function() return true end,
+        NamedTables = function(values) return values end,
         FileExists = function(path) return path == 'config/boxhud-settings-test-alice.lua' end,
         CopyFile = function() error('Existing settings must not be copied') end,
     }

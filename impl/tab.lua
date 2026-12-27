@@ -15,14 +15,14 @@ function TabInput:toTab()
 end
 
 function TabInput:fromTab(tab)
-    local o = TabInput()
-    o.Name = tab['Name']
-    o.Columns = {}
+    local input = TabInput()
+    input.Name = tab['Name']
+    input.Columns = {}
     for idx,column in ipairs(tab.Columns) do
-        o.Columns[idx] = column
+        input.Columns[idx] = column
     end
-    o.ColumnCount = #tab['Columns']
-    return o
+    input.ColumnCount = #tab['Columns']
+    return input
 end
 
 function TabInput:draw(width, configPanel)
@@ -83,6 +83,9 @@ function TabInput:draw(width, configPanel)
             end
             if not foundExisting then
                 table.insert(state.Settings['Tabs'], tab)
+                if state.PeerSource == 'netbots' then
+                    table.insert(state.Settings['Windows'][configPanel.Name].Tabs, tab.Name)
+                end
             end
             settings.SaveSettings()
             configPanel:clearSelection()
@@ -124,13 +127,21 @@ function Tab:draw(configPanel)
     end
     ImGui.SameLine()
     if ImGui.SmallButton('Delete##'..self.Name) then
-        if not self:references(false) then
+        if state.PeerSource == 'netbots' or not self:references(false) then
             local tabIter = configPanel.SelectedItem
             for tabIdx = tabIter+1, #state.Settings['Tabs'] do
                 state.Settings['Tabs'][tabIter] = state.Settings['Tabs'][tabIdx]
                 tabIter = tabIter+1
             end
             state.Settings['Tabs'][tabIter] = nil
+            if state.PeerSource == 'netbots' then
+                local window = state.Settings['Windows'][configPanel.Name]
+                local remainingTabs = {}
+                for _, tabName in ipairs(window.Tabs) do
+                    if tabName ~= self.Name then table.insert(remainingTabs, tabName) end
+                end
+                window.Tabs = remainingTabs
+            end
             settings.SaveSettings()
             configPanel:clearSelection()
         else

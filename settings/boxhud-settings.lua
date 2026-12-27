@@ -1,20 +1,22 @@
 --[[
 Settings file for boxhud.lua script.
 
-- PeerSource:           The source to retrieve peers from. Either:
+- PeerSource:           Where to find other toons. Either:
                           - actors
                           - netbots
 
-- DanNetPeerGroup:      Legacy default Actor peer group. Options:
-  PeerGroup(deprecated)   - all: All BoxHUD peers on this server
+- DanNetPeerGroup:      Toon group for the default window when the file has no Windows. Options:
+                          - all: All BoxHUD toons on this server
                           - zone: The current zone and instance
                           - group: Current group members, including yourself
                         
-- RefreshInterval:      Interval to poll observed data (separate from ImGui refresh rate)
+- RefreshInterval:      Milliseconds between readings, from 50 to 5000 (separate from ImGui refresh rate)
 
 - StaleDataTimeout:     Number of seconds before removing stale observed data.
-                        This applies to toons which have left the peer group (zoned, logged, etc.)
+                        This applies to toons which have left the toon group (zoned, logged, etc.)
                         Minimum 10, twice the 5 second full snapshot interval; smaller values are raised to 10.
+
+- AcceptCommands:       Set to false to refuse commands from other toons. Defaults to true.
 
 - Tabs:                 Describe the input to each tab to be displayed. 
                         Properties:
@@ -59,11 +61,11 @@ Settings file for boxhud.lua script.
                                                     - NetBots: read from MQ2NetBots
                           Observed properties also accept:
                           - DependsOnName: (string)  Name of observed property used to check whether this
-                                                     observer should be added
+                                                     property should be read
                           - DependsOnValue: (string) Acceptable values of the depended upon property
-                                                     for this observer to be added. A comma separated
+                                                     for this property to be read. A comma separated
                                                      list, matched as plain text and ignoring case
-                          - Inverse: (boolean)       Set to true to add the observer only when the depended
+                          - Inverse: (boolean)       Set to true to read the property only when the depended
                                                      upon property is NOT one of the DependsOnValue values
 
                           Spawn properties also accept:
@@ -78,6 +80,8 @@ return {
     RefreshInterval = 250,
 
     StaleDataTimeout = 30,
+
+    AcceptCommands = true,
     -- Columns available to the tabs below
     Columns = {
         ['Name'] = { 

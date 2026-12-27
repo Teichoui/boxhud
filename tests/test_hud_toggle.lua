@@ -13,10 +13,13 @@ for _, name in ipairs({ 'start', 'tick', 'processCommands', 'stop', }) do comms[
 local settings = require('settings.settings')
 local state = support.state
 local Window = require('classes.config.window')
+local settingsValid = true
 settings.LoadSettings = function()
     state.Settings = { Windows = { default = Window({ Name = 'default', }), other = Window({ Name = 'other', }), }, Properties = {}, Columns = {}, Tabs = {}, }
+    return settingsValid
 end
 local mq = support.mq
+mq.luaDir = testRoot .. '/..'
 local binds = {}
 local draw = nil
 local drawn = {}
@@ -26,7 +29,7 @@ mq.unbind = function() end
 mq.imgui = { init = function(_, callback) draw = callback end, destroy = function() end, }
 require('impl.window')
 require('impl.windowstate')
-require('classes.hud.windowstate').refreshPeers = function(self) self.Peers = {} end
+require('classes.hud.windowstate').refreshToons = function(self) self.Toons = {} end
 Window.drawTheme = function() return 0, 0 end
 Window.drawTabs = function(self)
     table.insert(drawn, self.Name)
@@ -43,6 +46,9 @@ local function visible()
     draw()
     return #drawn > 0
 end
+local printed = {}
+printf = function(message, ...) table.insert(printed, string.format(message, ...)) end
+local function printedText(text) return table.concat(printed, '\n'):find(text, 1, true) ~= nil end
 local checked = false
 mq.delay = function(_, condition)
     if condition or checked then return end
@@ -58,7 +64,37 @@ mq.delay = function(_, condition)
     assert(not visible(), 'Admin mode must hide the HUD again after /boxhud showed it')
     binds['/bhadmin']()
     assert(visible(), 'Leaving admin mode must show the HUD')
-    binds['/boxhudend']()
+    binds['/boxhud']('admin')
+    assert(not visible(), '/boxhud admin must hide the HUD')
+    binds['/boxhud']('ADMIN')
+    assert(visible(), '/boxhud admin must show the HUD again')
+    binds['/boxhud']('toggle')
+    assert(not visible(), '/boxhud toggle must hide the HUD')
+    binds['/boxhud']('toggle')
+    binds['/boxhud']('anon')
+    assert(state.Anonymize, '/boxhud anon must show class names')
+    binds['/boxhud']('version')
+    assert(printedText('Version ' .. state.Version))
+    binds['/boxhud']('help')
+    assert(printedText('/boxhud reset [name]'))
+    binds['/boxhud']('reset', 'nobody')
+    assert(printedText('No toon named'))
+    binds['/boxhud']('bogus')
+    assert(printedText('Unknown command') and visible(), 'An unknown command must not change the HUD')
+    binds['/boxhud']('stop')
 end
-assert(loadfile(testRoot .. '/init.lua'))()
+os.remove = function() error('BoxHUD must not delete files') end
+local file = assert(io.open(testRoot .. '/init.lua', 'r'))
+local source = file:read('*a')
+file:close()
+for _, folder in ipairs({ 'BoxHUD', 'boxhud-main', }) do
+    printed = {}
+    assert(loadstring(source, '@C:/MQ/lua/' .. folder .. '/init.lua'))()
+    assert(not checked and next(binds) == nil and printedText('/lua run boxhud'), folder .. ' must stop with a message')
+end
+settingsValid = false
+assert(loadstring(source, '@C:\\MQ\\lua\\boxhud\\init.lua'))()
+assert(not checked and next(binds) == nil, 'Invalid settings must stop startup')
+settingsValid = true
+assert(loadstring(source, '@C:\\MQ\\lua\\boxhud\\init.lua'))()
 assert(checked, 'The main loop must run')

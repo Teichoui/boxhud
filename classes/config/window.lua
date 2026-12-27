@@ -3,35 +3,28 @@ The Window class represents the static configuration of a window defined in boxh
 --]]
 local BaseClass = require 'classes.base'
 local state = require 'state'
+local utils = require 'utils.utils'
 
-local Window = BaseClass(function(w,windowSettings)
-    w.Name = windowSettings['Name']
-    w.PeerGroup = windowSettings['PeerGroup']
-    w.Tabs = windowSettings['Tabs'] or {}
-    w.Transparency = windowSettings['Transparency']
-    w.TitleBar = windowSettings['TitleBar']
-    if windowSettings.pos then
-        w.pos = {x=windowSettings.pos.x, y=windowSettings.pos.y}
+local Window = BaseClass(function(window,windowSettings)
+    window.Name = windowSettings['Name']
+    window.PeerGroup = windowSettings['PeerGroup']
+    window.Tabs = windowSettings['Tabs'] or {}
+    window.Transparency = windowSettings['Transparency']
+    window.TitleBar = windowSettings['TitleBar']
+    local pos, size = windowSettings.pos, windowSettings.size
+    if type(pos) == 'table' and type(pos.x) == 'number' and type(pos.y) == 'number' then
+        window.pos = {x=pos.x, y=pos.y}
     end
-    if windowSettings.size then
-        w.size = {w=windowSettings.size.w, h=windowSettings.size.h}
+    if type(size) == 'table' and type(size.w) == 'number' and type(size.h) == 'number' then
+        window.size = {w=size.w, h=size.h}
     end
-    w.Locked = windowSettings['Locked']
-    w.SavePos = windowSettings['SavePos']
-    w.OverrideWindowName = windowSettings['OverrideWindowName']
-    w.AutoScaleHeight = windowSettings['AutoScaleHeight']
-    w.RoundedEdges = windowSettings['RoundedEdges']
-    w.Theme = windowSettings['Theme']
+    window.Locked = windowSettings['Locked']
+    window.SavePos = windowSettings['SavePos']
+    window.OverrideWindowName = windowSettings['OverrideWindowName']
+    window.AutoScaleHeight = windowSettings['AutoScaleHeight']
+    window.RoundedEdges = windowSettings['RoundedEdges']
+    window.Theme = windowSettings['Theme']
 end)
-
-local function GetTabByName(tabName)
-    for _,tab in ipairs(state.Settings['Tabs']) do
-        if tab['Name'] == tabName then
-            return tab
-        end
-    end
-    return nil
-end
 
 function Window:validate()
     local message = nil
@@ -42,15 +35,15 @@ function Window:validate()
         return false, message
     end
     if state.PeerSource == 'actors' and self.PeerGroup and self.PeerGroup ~= 'all' and self.PeerGroup ~= 'zone' and self.PeerGroup ~= 'group' then
-        message = 'Actors toon groups must be all, zone, or group; replace custom DanNet group names in settings.'
+        message = 'Actors toon groups must be all, zone or group.'
         print_err('[Window %s] %s', self.Name, message)
         return false, message
     end
     if self.Tabs then
         if type(self.Tabs) == 'table' then
             for _,tab in ipairs(self.Tabs) do
-                if string.len(tab) > 0 then
-                    if not GetTabByName(tab) then
+                if type(tab) == 'string' and string.len(tab) > 0 then
+                    if not utils.GetTabByName(tab) then
                         message = string.format('Window references a tab which does not exist. Tab=%s', tab)
                         print_err('[Window %s] %s', self.Name, message)
                         valid = false

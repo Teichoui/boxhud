@@ -5,6 +5,8 @@ local state = require 'state'
 local utils = require 'utils.utils'
 
 local comms = {}
+local snapshotInterval = 5000
+local subscriptionTimeout = 15000
 local mailbox = nil
 local myServer = nil
 local serverConfirmed = false
@@ -16,10 +18,11 @@ local requestedProperties = {}
 local propertySignature = nil
 local propertiesDirty = true
 local requestId = 0
-local lastRequest = -5000
+local lastRequest = -snapshotInterval
 local pendingRefresh = nil
 local snapshotSequence = 0
 local sessionGeneration = 0
+local sessionEnded = {}
 
 local function sameText(left, right)
     return type(left) == 'string' and type(right) == 'string' and left:lower() == right:lower()
@@ -41,6 +44,23 @@ local function probe()
     mailbox:send({character = state.MyName, script = 'boxhud', mailbox = 'boxhud'}, {protocol = 2, kind = 'probe', session = mySession})
 end
 
+local function forgetToon(name)
+    local character = state.Characters[name]
+    if character and character.ActorSession then
+        sessionEnded[name] = math.min(mq.gettime(), character.ActorUpdated + state.StaleDataTimeout * 1000)
+    end
+    state.Characters[name] = nil
+end
+
+local function propertyListSignature(properties)
+    local entries = {}
+    for name, definition in pairs(properties) do
+        table.insert(entries, table.concat({name, tostring(definition.DependsOnName or ''), tostring(definition.DependsOnValue or ''), tostring(definition.Inverse == true)}, '\001'))
+    end
+    table.sort(entries)
+    return table.concat(entries, '\002')
+end
+
 local function evaluate(expression)
     local value = mq.parse('${' .. expression .. '}')
     if value == 'NULL' then return '' end
@@ -57,7 +77,7 @@ local function collect(properties, readExpression)
         evaluating[name] = true
         local definition = properties[name]
         local shouldRead = true
-        if definition and definition.DependsOnName then
+        if definition and type(definition.DependsOnName) == 'string' then
             local dependentValue = readProperty(definition.DependsOnName)
             shouldRead = dependentValue ~= ''
             if shouldRead and definition.DependsOnValue and definition.DependsOnValue ~= '' then
@@ -106,10 +126,10 @@ local function receive(message)
             if incomingPid ~= sessionPid(previous.session) then
                 superseded[name] = {pid = sessionPid(previous.session), untilTime = now + state.StaleDataTimeout * 1000}
             end
-            state.Characters[name] = nil
-            lastRequest = -5000
+            forgetToon(name)
+            lastRequest = -snapshotInterval
         elseif not previous or now - previous.updated > state.StaleDataTimeout * 1000 then
-            lastRequest = -5000
+            lastRequest = -snapshotInterval
         end
         if previous and previous.session == data.session and previous.requestId == data.requestId then
             previous.address = sender
@@ -122,8 +142,9 @@ local function receive(message)
         else
             mailbox:send(sender, {protocol = 2, kind = 'refresh', session = mySession})
         end
+        local properties = utils.NamedTables(data.properties)
         subscriptions[name] = {
-            address = sender, properties = data.properties or {}, session = data.session, requestId = data.requestId, updated = now,
+            address = sender, properties = properties, signature = propertyListSignature(properties), session = data.session, requestId = data.requestId, updated = now,
             lastSequence = lastSequence,
         }
     elseif data.kind == 'refresh' then
@@ -132,7 +153,7 @@ local function receive(message)
     elseif data.kind == 'state' and data.recipientSession == mySession and data.requestId == requestId and (data.values == nil or type(data.values) == 'table') then
         local subscription = subscriptions[name]
         if not subscription or subscription.session ~= data.session then return end
-        if mq.gettime() - subscription.updated > math.max(15000, state.StaleDataTimeout * 1000) then return end
+        if mq.gettime() - subscription.updated > math.max(subscriptionTimeout, state.StaleDataTimeout * 1000) then return end
         if type(data.sequence) ~= 'number' then return end
         if subscription.lastSequence and data.sequence <= subscription.lastSequence then return end
         local character = state.Characters[name]
@@ -160,6 +181,10 @@ local function receive(message)
         character.ActorUpdated = mq.gettime()
         state.Characters[name] = character
     elseif data.kind == 'command' then
+        if state.Settings.AcceptCommands == false then
+            message:reply(2, {})
+            return
+        end
         local accepted = data.recipientSession == mySession and type(data.command) == 'string' and activeSession(name, data.session)
         if accepted then
             table.insert(state.CommandQueue, {command = data.command, sender = name, session = data.session, generation = sessionGeneration, queuedAt = mq.gettime()})
@@ -169,7 +194,7 @@ local function receive(message)
         local subscription = subscriptions[name]
         if subscription and subscription.session == data.session then subscriptions[name] = nil end
         local character = state.Characters[name]
-        if character and character.ActorSession == data.session then state.Characters[name] = nil end
+        if character and character.ActorSession == data.session then forgetToon(name) end
     end
 end
 
@@ -192,21 +217,18 @@ end
 
 local function updateRequest()
     local properties = {}
-    local signature = {}
     for _, name in ipairs(utils.TableKeys(state.Settings.Properties)) do
         local definition = state.Settings.Properties[name]
         if definition and definition.Type == 'Observed' then
             properties[name] = {DependsOnName = definition.DependsOnName, DependsOnValue = definition.DependsOnValue, Inverse = definition.Inverse == true}
-            table.insert(signature, table.concat({name, definition.DependsOnName or '', definition.DependsOnValue or '', tostring(definition.Inverse == true)}, '\001'))
         end
     end
-    table.sort(signature)
-    local newSignature = table.concat(signature, '\002')
+    local newSignature = propertyListSignature(properties)
     if newSignature ~= propertySignature then
         propertySignature = newSignature
         requestedProperties = properties
         requestId = requestId + 1
-        lastRequest = -5000
+        lastRequest = -snapshotInterval
     end
 end
 
@@ -226,9 +248,9 @@ function comms.tick()
     if myServer and pendingRefresh then
         mailbox:send(address(pendingRefresh ~= true and pendingRefresh or nil), {protocol = 2, kind = 'refresh', session = mySession})
         pendingRefresh = nil
-        lastRequest = -5000
+        lastRequest = -snapshotInterval
     end
-    if myServer and now - lastRequest >= 5000 then
+    if myServer and now - lastRequest >= snapshotInterval then
         mailbox:send(address(), {protocol = 2, kind = 'subscribe', session = mySession, sequence = snapshotSequence, requestId = requestId, properties = requestedProperties})
         lastRequest = now
     end
@@ -239,7 +261,12 @@ function comms.tick()
         if sampledValues[name] == nil then sampledValues[name] = evaluate(name) end
         return sampledValues[name]
     end
-    character.ActorValues = collect(requestedProperties, readExpression)
+    local collectedValues = {}
+    local function readProperties(properties, signature)
+        if not collectedValues[signature] then collectedValues[signature] = collect(properties, readExpression) end
+        return collectedValues[signature]
+    end
+    character.ActorValues = readProperties(requestedProperties, propertySignature)
     character.ActorZone = mq.TLO.Zone.ID()
     character.ActorInstance = mq.TLO.Me.Instance() or 0
     character.ActorSession = mySession
@@ -249,18 +276,19 @@ function comms.tick()
     snapshotSequence = snapshotSequence + 1
     for _, name in ipairs(utils.TableKeys(subscriptions)) do
         local subscription = subscriptions[name]
-        if subscription and now - subscription.updated > math.max(15000, state.StaleDataTimeout * 1000) then
+        if subscription and now - subscription.updated > math.max(subscriptionTimeout, state.StaleDataTimeout * 1000) then
             subscriptions[name] = nil
         elseif subscription then
-            local values = collect(subscription.properties, readExpression)
+            local full = not subscription.fullAt or now - subscription.fullAt >= snapshotInterval
+            if full then subscription.fullAt = now end
+            local values = readProperties(subscription.properties, subscription.signature)
             local message = {
                 protocol = 2, kind = 'state', session = mySession, recipientSession = subscription.session, sequence = snapshotSequence,
                 requestId = subscription.requestId, zone = character.ActorZone, instance = character.ActorInstance,
             }
-            if not subscription.fullAt or now - subscription.fullAt >= 5000 then
+            if full then
                 message.full = true
                 message.values = values
-                subscription.fullAt = now
             else
                 local changes = {}
                 local changed = character.ActorZone ~= subscription.sentZone or character.ActorInstance ~= subscription.sentInstance
@@ -287,16 +315,16 @@ function comms.tick()
         if superseded[name] and now > superseded[name].untilTime then superseded[name] = nil end
     end
     for _, name in ipairs(utils.TableKeys(state.Characters)) do
-        local peer = state.Characters[name]
-        local updated = peer and (peer.ActorUpdated or peer.Properties and peer.Properties.lastUpdated and peer.Properties.lastUpdated * 1000)
-        if updated and now - updated > state.StaleDataTimeout * 1000 then state.Characters[name] = nil end
+        local toon = state.Characters[name]
+        local updated = toon and (toon.ActorUpdated or toon.Properties and toon.Properties.lastUpdated and toon.Properties.lastUpdated * 1000)
+        if updated and now - updated > state.StaleDataTimeout * 1000 then forgetToon(name) end
     end
 end
 
-function comms.getPeers(peerGroup)
-    local peers = {}
+function comms.getToons(toonGroup)
+    local toons = {}
     local groupMembers = {[state.MyName:lower()] = true}
-    if peerGroup == 'group' then
+    if toonGroup == 'group' then
         for index = 1, mq.TLO.Group.Members() or 0 do
             local name = mq.TLO.Group.Member(index).Name()
             if name then groupMembers[name:lower()] = true end
@@ -307,37 +335,42 @@ function comms.getPeers(peerGroup)
     for _, name in ipairs(utils.TableKeys(state.Characters)) do
         local character = state.Characters[name]
         if character and character.ActorUpdated and mq.gettime() - character.ActorUpdated <= state.StaleDataTimeout * 1000 then
-            if peerGroup == 'all' or peerGroup == 'group' and groupMembers[name]
-                or peerGroup == 'zone' and character.ActorZone == zone and character.ActorInstance == instance then
-                table.insert(peers, name)
+            if toonGroup == 'all' or toonGroup == 'group' and groupMembers[name]
+                or toonGroup == 'zone' and character.ActorZone == zone and character.ActorInstance == instance then
+                table.insert(toons, name)
             end
         end
     end
-    table.sort(peers)
-    return peers
+    table.sort(toons)
+    return toons
 end
 
 function comms.queueCommand(command, character)
     table.insert(state.CommandQueue, {command = command, character = character, generation = sessionGeneration, queuedAt = mq.gettime()})
 end
 
-local function sendCommand(target, command, generation)
+local function sendCommand(target, command, generation, queuedAt)
     local name = target:lower()
-    local peer = state.Characters[name]
-    if myServer and peer and activeSession(name, peer.ActorSession) then
-        if peer.ActorGeneration <= generation then
-            mailbox:send(address(target), {protocol = 2, kind = 'command', session = mySession, recipientSession = peer.ActorSession, command = command}, function(status)
-                if status ~= 0 then print_err('Command to \ay%s\ar was not delivered (status %d)', target, status) end
+    local toon = state.Characters[name]
+    local endedAt = toon and toon.ActorSession and toon.ActorUpdated + state.StaleDataTimeout * 1000 or sessionEnded[name]
+    if myServer and toon and activeSession(name, toon.ActorSession) then
+        if toon.ActorGeneration <= generation then
+            mailbox:send(address(target), {protocol = 2, kind = 'command', session = mySession, recipientSession = toon.ActorSession, command = command}, function(status)
+                if status == 2 then
+                    print_err('\ay%s\ar does not accept commands from other toons', target)
+                elseif status ~= 0 then print_err('Command to \ay%s\ar was not delivered (status %d)', target, status) end
             end)
         else
-            print_err('No active BoxHUD actor for %s', target)
+            print_err('BoxHUD restarted on \ay%s\ar before the command was sent', target)
         end
+    elseif subscriptions[name] or endedAt and endedAt >= queuedAt then
+        print_err('BoxHUD stopped responding on \ay%s\ar before the command was sent', target)
     elseif mq.TLO.Plugin('mq2dannet').IsLoaded() then
         mq.cmdf('/noparse /dex %s %s', target, command)
     elseif mq.TLO.Plugin('mq2eqbc').IsLoaded() then
         mq.cmdf('/noparse /bct %s %s', target, (command:gsub('^/*', '//', 1)))
     else
-        print_err('No active BoxHUD actor for %s', target)
+        print_err('\ay%s\ar is not running BoxHUD, and MQ2DanNet and MQ2EQBC are not loaded', target)
     end
 end
 
@@ -359,7 +392,7 @@ function comms.processCommands()
                     command = body or action.command
                 end
                 if target and not sameText(target, state.MyName) then
-                    sendCommand(target, command, action.generation)
+                    sendCommand(target, command, action.generation, action.queuedAt)
                 else
                     mq.cmd(command)
                 end

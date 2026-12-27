@@ -16,22 +16,22 @@ function ColumnInput:toColumn()
         column['InZone']=self.InZone
         column['Percentage']=self.Percentage
         column['Properties']={}
-        for i,j in ipairs(self.Properties) do
-            column['Properties'][j[1]] = j[2]
+        for _, row in ipairs(self.Properties) do
+            column['Properties'][row[1]] = row[2]
         end
         if self.MappingCount > 0 then
             column['Mappings']={}
         end
-        for i,j in ipairs(self.Mappings) do
-            column['Mappings'][j[1]] = j[2]
+        for _, row in ipairs(self.Mappings) do
+            column['Mappings'][row[1]] = row[2]
         end
         if self.ThresholdCount > 0 then
             column['Thresholds']={}
         end
         -- skip blank or non-numeric rows so the list has no holes
         local thresholdIdx = 0
-        for _,j in ipairs(self.Thresholds) do
-            local value = tonumber(j)
+        for _, threshold in ipairs(self.Thresholds) do
+            local value = tonumber(threshold)
             if value then
                 thresholdIdx = thresholdIdx + 1
                 column['Thresholds'][thresholdIdx] = value
@@ -48,46 +48,46 @@ function ColumnInput:toColumn()
 end
 
 function ColumnInput:fromColumn(column)
-    local o = ColumnInput()
-    o.Name = column['Name']
+    local input = ColumnInput()
+    input.Name = column['Name']
     if column['Type'] == 'property' then
-        o.Type = 1
-        o.IncludeLevel = column['IncludeLevel']
-        o.Ascending = column['Ascending']
-        o.InZone = column['InZone']
-        o.Percentage = column['Percentage']
-        o.OwnColor = column['OwnColor'] or false
-        o.Color = column['Color']
-        o.Prettify = column['Prettify'] or false
-        o.PropertyCount = 0
-        o.Properties = {}
+        input.Type = 1
+        input.IncludeLevel = column['IncludeLevel']
+        input.Ascending = column['Ascending']
+        input.InZone = column['InZone']
+        input.Percentage = column['Percentage']
+        input.OwnColor = column['OwnColor'] or false
+        input.Color = column['Color']
+        input.Prettify = column['Prettify'] or false
+        input.PropertyCount = 0
+        input.Properties = {}
         if column['Properties'] then
             for propKey,propValue in pairs(column['Properties']) do
-                o.PropertyCount = o.PropertyCount + 1
-                o.Properties[o.PropertyCount] = {[1]=propKey,[2]=propValue}
+                input.PropertyCount = input.PropertyCount + 1
+                input.Properties[input.PropertyCount] = {[1]=propKey,[2]=propValue}
             end
         end
-        o.MappingCount = 0
-        o.Mappings = {}
+        input.MappingCount = 0
+        input.Mappings = {}
         if column['Mappings'] then
             for mappingKey,mappingValue in pairs(column['Mappings']) do
-                o.MappingCount = o.MappingCount + 1
-                o.Mappings[o.MappingCount] = {[1]=mappingKey,[2]=mappingValue}
+                input.MappingCount = input.MappingCount + 1
+                input.Mappings[input.MappingCount] = {[1]=mappingKey,[2]=mappingValue}
             end
         end
-        o.ThresholdCount = 0
-        o.Thresholds = {}
+        input.ThresholdCount = 0
+        input.Thresholds = {}
         if column['Thresholds'] then
             for thresholdIdx,thresholdValue in ipairs(column['Thresholds']) do
-                o.ThresholdCount = o.ThresholdCount + 1
-                o.Thresholds[thresholdIdx] = tostring(thresholdValue)
+                input.ThresholdCount = input.ThresholdCount + 1
+                input.Thresholds[thresholdIdx] = tostring(thresholdValue)
             end
         end
     else
-        o.Type = 2
-        o.Action = column['Action']
+        input.Type = 2
+        input.Action = column['Action']
     end
-    return o
+    return input
 end
 
 function ColumnInput:draw(width, configPanel)
@@ -96,9 +96,9 @@ function ColumnInput:draw(width, configPanel)
     ImGui.Text('Type: ')
     ImGui.SameLine()
     helpers.HelpMarker('Choose whether the column will display property values or buttons.')
-    self.Type,_ = ImGui.RadioButton("Property", self.Type, 1)
+    self.Type = ImGui.RadioButton("Property", self.Type, 1)
     ImGui.SameLine()
-    self.Type,_ = ImGui.RadioButton("Button", self.Type, 2)
+    self.Type = ImGui.RadioButton("Button", self.Type, 2)
 
     self.Name = helpers.DrawLabelAndTextInput('Name(*): ', '##newcolumnname', self.Name, 'The name of the column which will appear in the table column header.')
 
@@ -187,17 +187,12 @@ function ColumnInput:draw(width, configPanel)
         end
 
         self.Percentage = helpers.DrawCheckBox('Percentage', '##newcolumnpercent', self.Percentage, 'Check this box if the values displayed in this column are percents.')
-        self.Ascending = helpers.DrawCheckBox('Ascending', '##newcolumnascending', self.Ascending, 'Check this box if higher values are \'better\', i.e. 100%% HP is better than 10%%.')
-        self.InZone = helpers.DrawCheckBox('InZone', '##newcolumninzone', self.InZone, 'Check this box if this column should only display values for characters in the same zone.')
+        self.Ascending = helpers.DrawCheckBox('Ascending', '##newcolumnascending', self.Ascending, 'Check this box if higher values are \'better\', i.e. 100% HP is better than 10%.')
+        self.InZone = helpers.DrawCheckBox('InZone', '##newcolumninzone', self.InZone, 'Check this box if this column should only display values for toons in the same zone.')
 
         self.OwnColor = helpers.DrawCheckBox('Set color', '##newcolumncolor', self.OwnColor, 'Check this box if the column should have its own color settings. Overrides any global color settings.')
         if self.OwnColor then
-            local tmpColor = self.Color or {1,1,1}
-            local oldR, oldG, oldB = tmpColor[1], tmpColor[2], tmpColor[3]
-            tmpColor = helpers.DrawColorEditor("Color", tmpColor)
-            if tmpColor[1] ~= oldR or tmpColor[2] ~= oldG or tmpColor[3] ~= oldB then
-                self.Color = tmpColor
-            end
+            self.Color = helpers.DrawColorEditor('Color', self.Color or {1,1,1})
         else
             self.Color = nil
         end
@@ -205,7 +200,7 @@ function ColumnInput:draw(width, configPanel)
         self.Prettify = helpers.DrawCheckBox('Prettify', '##newcolumnprettify', self.Prettify, 'Check this box if the column should prettify number values, like 1,000 instead of 1000.')
 
     elseif self.Type == 2 then
-        self.Action = helpers.DrawLabelAndTextInput('Action(*): ', '##newcolumnaction', self.Action, 'The action to take on left click. The string \'#botName#\' will be replaced with the character name from the row of the button.\nExample: \'/dex #botName# /mqp\'')
+        self.Action = helpers.DrawLabelAndTextInput('Action(*): ', '##newcolumnaction', self.Action, 'The action to take on left click. The string \'#botName#\' will be replaced with the toon name from the row of the button.\nExample: \'/dex #botName# /mqp\'')
     end
     ImGui.Separator()
     if ImGui.Button('Save##newcolumn'..configPanel.Name) then
@@ -214,6 +209,15 @@ function ColumnInput:draw(width, configPanel)
         ok, self.Message = column:validate()
         if self.Name == 'Name' then
             ok, self.Message = false, 'Name is reserved for the built-in column.'
+        end
+        local usedClasses = {}
+        for _, row in ipairs(self.Type == 1 and self.Properties or {}) do
+            if row[1] == '' then
+                ok, self.Message = false, 'Choose a class for every property row.'
+            elseif usedClasses[row[1]] then
+                ok, self.Message = false, string.format('%s is used by more than one property row.', row[1])
+            end
+            usedClasses[row[1]] = true
         end
         if ok then
             state.Settings['Columns'][self.Name] = column
@@ -273,20 +277,20 @@ function Column:draw(configPanel)
         ImGui.Text('Properties: ')
         if self.Properties then
             ImGui.Indent(10)
-            for i,j in pairs(self.Properties) do
-                ImGui.TextColored(0, 1, 1, 1, i..': ')
+            for className, propName in pairs(self.Properties) do
+                ImGui.TextColored(0, 1, 1, 1, tostring(className)..': ')
                 ImGui.SameLine()
-                ImGui.TextColored(0, 1, 0, 1, j)
+                ImGui.TextColored(0, 1, 0, 1, propName)
             end
             ImGui.Indent(-10)
         end
         ImGui.Text('Thresholds: ')
         if self.Thresholds then
             ImGui.Indent(10)
-            for i,j in ipairs(self.Thresholds) do
-                ImGui.TextColored(0, 1, 1, 1, tostring(i)..': ')
+            for thresholdIdx, threshold in ipairs(self.Thresholds) do
+                ImGui.TextColored(0, 1, 1, 1, tostring(thresholdIdx)..': ')
                 ImGui.SameLine()
-                ImGui.TextColored(0, 1, 0, 1, tostring(j))
+                ImGui.TextColored(0, 1, 0, 1, tostring(threshold))
             end
             ImGui.Indent(-10)
         else
@@ -296,10 +300,10 @@ function Column:draw(configPanel)
         ImGui.Text('Mappings: ')
         if self.Mappings then
             ImGui.Indent(10)
-            for i,j in pairs(self.Mappings) do
-                ImGui.TextColored(0, 1, 1, 1, i..': ')
+            for mappingKey, mappingValue in pairs(self.Mappings) do
+                ImGui.TextColored(0, 1, 1, 1, tostring(mappingKey)..': ')
                 ImGui.SameLine()
-                ImGui.TextColored(0, 1, 0, 1, j)
+                ImGui.TextColored(0, 1, 0, 1, tostring(mappingValue))
             end
             ImGui.Indent(-10)
         else

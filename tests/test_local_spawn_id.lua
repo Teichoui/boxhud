@@ -1,5 +1,5 @@
 local support = require('tests.support')
-assert(support.state.StaleDataTimeout == 30, 'Omitted settings must expire peers after 30 seconds')
+assert(support.state.StaleDataTimeout == 30, 'Omitted settings must expire toons after 30 seconds')
 local character = support.Character('alice', nil)
 support.state.Settings.Properties = {
     ['Me.ID'] = { Type = 'Observed', },

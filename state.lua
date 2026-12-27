@@ -1,20 +1,15 @@
---- @type Mq
-local mq = require 'mq'
---[[
-Leftover stuff i didn't squeeze into a class somewhere, mostly shared info
-accessed from several places.
---]]
+-- Runtime state shared between modules
 local state = {
-    Version = '3.0.1',
+    Version = '3.1.0',
 
     -- Get name once at startup so we don't get name while dead or anything weird
     MyName = nil,
 
     -- Destination for content loaded from boxhud-settings.lua
     Settings = {},
-    -- Table of observed character data
+    -- Table of observed toon data
     Characters = {},
-    -- Table of runtime window data such as peer group and list of peers
+    -- Table of runtime window data such as toon group and list of toons
     WindowStates = {},
 
     -- Whether to anonymize data in the Name column
@@ -22,11 +17,11 @@ local state = {
     -- Commands queued for execution in the main loop
     CommandQueue = {},
 
-    -- Default peer source
+    -- Default source of other toons
     PeerSource = 'actors',
     -- Default observed property to use to determine characters class
     ClassVar = 'Me.Class.ShortName',
-    -- Default observer polling interval (0.25 seconds)
+    -- Default sampling interval (0.25 seconds)
     RefreshInterval = 250,
     -- Default stale observed data timeout (30 seconds)
     StaleDataTimeout = 30,

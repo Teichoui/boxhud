@@ -4,19 +4,19 @@ including what is selected, and the input objects for creating new configuration
 --]]
 local BaseClass = require 'classes.base'
 
-local ConfigurationPanel = BaseClass(function(c, name)
-    c.Name = name
-    c.Selected = false
-    c.SelectedItem = nil
-    c.SelectedItemType = nil
-    c.NewProperty = nil
-    c.NewColumn = nil
-    c.NewTab = nil
-    c.NewWindow = nil
-    c.LeftPaneSize = 200
-    c.BaseLeftPaneSize = 200
-    c.ImportFileName = ''
-    c.tmp_settings = nil
+local ConfigurationPanel = BaseClass(function(panel, name)
+    panel.Name = name
+    panel.Selected = false
+    panel.SelectedItem = nil
+    panel.SelectedItemType = nil
+    panel.NewProperty = nil
+    panel.NewColumn = nil
+    panel.NewTab = nil
+    panel.NewWindow = nil
+    panel.LeftPaneSize = 200
+    panel.BaseLeftPaneSize = 200
+    panel.ImportFileName = ''
+    panel.tmp_settings = nil
 end)
 
 function ConfigurationPanel:clearSelection()
