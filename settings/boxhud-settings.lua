@@ -22,8 +22,7 @@ Settings file for boxhud.lua script.
                           - Columns: (table)      Columns to display on the tab
 
 - Columns:              Describe the input to each column to be displayed. 
-                        Columns defined in the top level Columns setting will appear on all tabs.
-                        Columns defined within a specific tab will appear only on that tab.
+                        Each tab lists the names of the columns it shows.
                         Properties:
                           - Name: (string)        Name of the column
                           - Type: (string)        The type of the column data. May be either:
@@ -34,22 +33,31 @@ Settings file for boxhud.lua script.
                                                     - all: read this property name for all classes
                                                     - caster: read this property name for caster classes
                                                     - melee: read this property name for melee classes
-                                                  caster and melee properties take precedence over all
+                                                    - hybrids: read this property name for hybrid classes
+                                                    - ranged: read this property name for rangers
+                                                    - a class short name such as war or clr
+                                                      (needs the Me.Class.ShortName property)
+                                                  Checked in this order: class short name, ranged,
+                                                  hybrids, caster, melee. all is used when none
+                                                  match or the value is blank
                           - Mappings: (table)     Map one value to another. For example, Macro.Paused
                                                   returns TRUE or FALSE, so this could be used to map
                                                   those to PAUSED and "". 
-                                                  Does not apply to percentage values.
                           - Thresholds: (array)   1 threshold value for red/green coloring, or
                                                   2 threshold values for red/yellow/green coloring
                           - Percentage: (boolean) Is the property value a percentage
                           - Ascending: (boolean)  Set to true if higher value is better (green)
                                                   For example, PctHPs Ascending=true so 100% hp is green
-                          - Inzone: (boolean)     Only use this property when BotInZone == true
+                          - InZone: (boolean)     Only use this property when BotInZone == true
                           - Action: (string)      The command to execute if the column type is button
 
-- ObservedProperties:   List of properties to create observations for
+- Properties:           Describe the data to read, keyed by property name.
                         Properties:
-                          - Name: (string)
+                          - Type: (string)        Where the value comes from. May be either:
+                                                    - Observed: read on each toon and sent through Actors
+                                                    - Spawn: read from the toon's spawn data on this client
+                                                    - NetBots: read from MQ2NetBots
+                          Observed properties also accept:
                           - DependsOnName: (string)  Name of observed property used to check whether this
                                                      observer should be added
                           - DependsOnValue: (string) Acceptable values of the depended upon property
@@ -58,26 +66,19 @@ Settings file for boxhud.lua script.
                           - Inverse: (boolean)       Set to true to add the observer only when the depended
                                                      upon property is NOT one of the DependsOnValue values
 
-- SpawnProperties:      List of Spawn properties which are based on spawn data of the observed Me.ID
-                        Properties:
-                          - Name: (string)        Name of the Spawn property
+                          Spawn properties also accept:
                           - FromIDProperty: (string) Name of ID property to use for spawn search
-
-- NetBotsProperties:    List of NetBots properties to grab
-                        Incase ya still want to use some info from MQ2NetBots instead of Actors
 
 --]]
 
 return {
-    SchemaVersion = 2,
-
     PeerSource = 'actors',
     DanNetPeerGroup = 'zone',
 
     RefreshInterval = 250,
 
     StaleDataTimeout = 30,
-    -- Global columns to display on all tabs
+    -- Columns available to the tabs below
     Columns = {
         ['Name'] = { 
             Type='property',
@@ -184,7 +185,7 @@ return {
             Percentage=false,
             Ascending=false,
             InZone=false
-        }
+        },
         --[[ Example columns
         ['Macro'] = {
             Type='property',
@@ -248,7 +249,7 @@ return {
             Thresholds=nil, 
             Percentage=false, 
             InZone=false
-        }
+        },
         -- NetBots example columns
         ['InZone'] = {
             Type='property',
@@ -310,7 +311,7 @@ return {
                 'Exp%',
                 'AA Unspent'
             }
-        }
+        },
         --[[
         {
             Name='Examples',
@@ -319,7 +320,7 @@ return {
                 'Junk Drink',
                 'IVU'
             }
-        }
+        },
         --]]
         --[[
         {
@@ -346,9 +347,9 @@ return {
         ['Macro.Paused'] = { Type='Observed' },
         ['Me.PctExp'] = { Type='Observed' },
         ['Me.AAPoints'] = { Type='Observed' },
-        ['Distance3D'] = { Type='Spawn' }
+        ['Distance3D'] = { Type='Spawn' },
         -- Other example properties
-        --['CTWN.Paused'] = {
+        --['CWTN.Paused'] = {
         --    Type='Observed',
         --    DependsOnName='Me.Class.ShortName',
         --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM'
@@ -359,12 +360,12 @@ return {
         --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM'
         --},
         --['Me.CombatState'] = { Type='Observed'},
-        --['FindItemCount[=Water Flask]'] = { Type='Observed'] },
-        --['Me.Invis[UNDEAD]'] = { Type='Observed' }
+        --['FindItemCount[=Water Flask]'] = { Type='Observed' },
+        --['Me.Invis[UNDEAD]'] = { Type='Observed' },
         -- Example netbots properties
-        --['TargetID'} = { Type='NetBots' },
-        --['InZone'} = { Type='NetBots' },
-        --['Casting'} = { Type='NetBots' },
+        --['TargetID'] = { Type='NetBots' },
+        --['InZone'] = { Type='NetBots' },
+        --['Casting'] = { Type='NetBots' },
         --['Invis'] = { Type='NetBots' }
     }
 }

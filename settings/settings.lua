@@ -43,6 +43,7 @@ local function ValidateOptionalSettings()
         end
     else
         for name,window in pairs(state.Settings['Windows']) do
+            window.Name = name
             if window.SavePos == nil then window.SavePos = true end
             if window.PeerGroup == nil or window.PeerGroup == '' then window.PeerGroup = 'zone' end
             state.Settings['Windows'][name] = Window(window)
@@ -239,8 +240,11 @@ local function ImportProperty(newProperties, propName, visited)
         print_err('Property \'%s\' already exists, skipping import.', propName)
         return
     end
-    ImportProperty(newProperties, propSettings.DependsOnName, visited)
-    ImportProperty(newProperties, propSettings.FromIDProperty, visited)
+    if propSettings.Type == 'Observed' then
+        ImportProperty(newProperties, propSettings.DependsOnName, visited)
+    elseif propSettings.Type == 'Spawn' then
+        ImportProperty(newProperties, propSettings.FromIDProperty, visited)
+    end
     local property = Property(propSettings)
     property['Name'] = propName
     local valid,_ = property:validate()

@@ -1,5 +1,5 @@
 --[[
-boxhud.lua 3.0.0 -- aquietone
+boxhud.lua 3.0.1 -- aquietone
 https://www.redguides.com/community/resources/boxhud.2088/
 
 Recreates the traditional MQ2NetBots/MQ2HUD based HUD with an Actors
@@ -75,9 +75,10 @@ end
 -- ImGui main function for rendering the UI window
 local HUDGUI = function()
     if not openGUI then return end
-    for _,window in pairs(state.Settings.Windows) do
-        if windowOpen[window.Name] == nil then windowOpen[window.Name] = true end
-        if windowOpen[window.Name] then
+    for _, name in ipairs(utils.TableKeys(state.Settings.Windows)) do
+        local window = state.Settings.Windows[name]
+        if window and windowOpen[window.Name] == nil then windowOpen[window.Name] = true end
+        if window and windowOpen[window.Name] then
             local flags = 0
             if not window.TitleBar then flags = ImGuiWindowFlags.NoTitleBar end
             if window.Transparency then flags = bit32.bor(flags, ImGuiWindowFlags.NoBackground) end
@@ -180,6 +181,7 @@ local function SetupBindings()
         else
             openGUI = not openGUI
         end
+        if openGUI then adminMode = false end
     end)
     mq.bind('/boxhudend', function()
         mq.imgui.destroy('BOXHUDUI')

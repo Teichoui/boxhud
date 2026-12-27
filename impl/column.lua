@@ -212,6 +212,9 @@ function ColumnInput:draw(width, configPanel)
         local column = self:toColumn()
         local ok = false
         ok, self.Message = column:validate()
+        if self.Name == 'Name' then
+            ok, self.Message = false, 'Name is reserved for the built-in column.'
+        end
         if ok then
             state.Settings['Columns'][self.Name] = column
             settings.SaveSettings()

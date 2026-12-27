@@ -7,7 +7,7 @@ local state = require 'state'
 local Window = BaseClass(function(w,windowSettings)
     w.Name = windowSettings['Name']
     w.PeerGroup = windowSettings['PeerGroup']
-    w.Tabs = windowSettings['Tabs']
+    w.Tabs = windowSettings['Tabs'] or {}
     w.Transparency = windowSettings['Transparency']
     w.TitleBar = windowSettings['TitleBar']
     if windowSettings.pos then

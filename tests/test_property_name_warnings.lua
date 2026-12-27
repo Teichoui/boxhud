@@ -18,3 +18,6 @@ assert(warning('Nope.Class') == 'TLO "Nope" doesn\'t look familiar.')
 assert(warning('Group.Member') == '"Group" TLO Member "Member" doesn\'t look familiar')
 assert(warning('Me.Clas.ShortName') == '"Me" TLO Member "Clas" doesn\'t look familiar')
 assert(warning('Me.Class.ShortNam') == '"Class" TLO Member "ShortNam" doesn\'t look familiar')
+for _, name in ipairs({ 'Me.Class.', '.Me.Class', 'Me..Class', }) do
+    assert(warning(name) == '"' .. name .. '" has an empty part between dots')
+end

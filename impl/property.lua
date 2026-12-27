@@ -68,6 +68,9 @@ function PropertyInput:updateWarning()
             if segment:find('[', 1, true) then break end
             parent = member
         end
+        if not warningText and ('.' .. propertyName:gsub('%[.*', '') .. '.'):find('..', 1, true) then
+            warningText = string.format('"%s" has an empty part between dots', propertyName)
+        end
     elseif propertyType == 2 then
         if not mq.TLO['NetBots'] or not mq.TLO['NetBots'][propertyName] then
             warningText = string.format('"NetBots" TLO Member "%s" doesn\'t look familiar.', propertyName)

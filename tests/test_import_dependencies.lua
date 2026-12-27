@@ -18,6 +18,16 @@ for index = 1, 200 do
     end
 end
 assert(errors == 0)
+for index = 1, 50 do
+    state.Settings = { Properties = {}, Columns = {}, }
+    local first, second = 'A' .. index, 'B' .. index * 7
+    settings.ImportSettings({ Properties = {
+        [first] = { Type = 'Observed', FromIDProperty = second, selected = true, },
+        [second] = { Type = 'Observed', DependsOnName = first, DependsOnValue = '1', selected = true, },
+    }, })
+    assert(state.Settings.Properties[first] and state.Settings.Properties[second], 'Fields unused by a property type must not affect importing')
+end
+assert(errors == 0)
 state.Settings = { Properties = {}, Columns = {}, }
 settings.ImportSettings({ Properties = {
     Loop = { Type = 'Observed', DependsOnName = 'Pool', DependsOnValue = 'x', selected = true, },

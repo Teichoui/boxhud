@@ -61,22 +61,22 @@ Admin commands. Admin mode hides the window while configuring the HUD:
 
 BoxHUD provides an alternative to a similar [MQ2NetBots/MQ2HUD based HUD](MQ2HUD/README.md). It uses Actors subscriptions to collect configured properties from other characters running BoxHUD on the same server. It is also still possible to use MQ2NetBots values if desired.
 
-The default settings provided Includes the following properties:
+The default settings include the following columns:
 
 General tab:
 - Name -- in green if in same zone as the character running the script, in ( ) if invis, in red if not in same zone
 - HP% -- with % threshold based coloring, red < 35, yellow < 70, green > 70
-- Mana% -- with % threshold based coloring, red < 35, yellow < 70, green > 70.
-- Endurance% -- with % threshold based coloring, red < 35, yellow < 70, green > 70.
+- MP% -- with % threshold based coloring, red < 35, yellow < 70, green > 70.
+- EP% -- with % threshold based coloring, red < 35, yellow < 70, green > 70.
 - Distance -- if character is in same zone, displays distance away from the character, green if dist < 100, yellow < 200, red > 200
 - Target -- if character is in same zone, name of their target
-- Spell/Disc -- name of spell currently being cast or current running disc
+- Spell/Disc -- name of spell currently being cast. Melee and hybrid classes show their running disc instead while they have one
 
-Macro tab:
-- Macro Name -- the name of the currently running macro
+Macros tab:
+- Macro -- the name of the currently running macro
 - Paused -- shows PAUSED if the currently running macro is paused
-- Pause macro button -- sends `/mqp` through Actors to the character
-- End macro button -- sends `/end` through Actors to the character
+- Pause button -- sends `/mqp` through Actors to the character
+- End button -- sends `/end` through Actors to the character
 
 XP tab:
 - Exp% -- current level experience percentage
@@ -126,7 +126,7 @@ Configuration:
 ![](images/example-height-short.png)
 
 Finding other toons can take up to five seconds. Each character samples requested properties in its main loop and sends only changed values directly to its subscribers, with a full snapshot every 5 seconds; clients can use different property configurations.
-Characters that stop publishing are removed after `StaleDataTimeout` (30 seconds by default, 10 seconds minimum). Closing the HUD window keeps publishing; `/boxhud` reopens it.
+Rows with no update for 10 seconds are greyed out. Characters that stop publishing are removed after `StaleDataTimeout` (30 seconds by default, 10 seconds minimum). Closing the HUD window keeps publishing; `/boxhud` reopens it.
 
 # Configuration
 Settings are stored in the MQ config directory as `boxhud-settings-server-charactername.lua`, using the server short name. An existing `boxhud-settings-charactername.lua` is copied to the new name on first start and kept. Otherwise, on first start, defaults from `boxhud/settings/boxhud-settings.lua` are copied there. A settings filename can also be supplied as `/lua run boxhud custom-settings.lua`.
@@ -224,7 +224,7 @@ Each property column includes several settings, for example:
 
 ```
         ['MP%'] = {
-            Type='property'
+            Type='property',
             Properties={caster='Me.PctMana'},
             Thresholds={35,70},
             Percentage=true,
@@ -241,8 +241,7 @@ Note that the `Name` column is treated as a special case.
 Each button column specifies the command to run on click, for example:
 
 ```
-        {
-            Name='Pause',
+        ['Pause'] = {
             Type='button',
             Action='/dex #botName# /mqp'
         },
@@ -257,11 +256,9 @@ Each tab includes a name and list of columns to be included in that tab, for exa
     {
         Name='General',
         Columns={
-            {
-                'HP%',
-                'MP%',
-                ...
-            }
+            'Name',
+            'HP%',
+            'MP%'
         }
     },
 ```
@@ -284,7 +281,9 @@ Windows include a name and a list of tabs to be shown on the window.
 - `zone`: toons in the same zone and instance
 - `group`: current group members, including yourself
 
-Omitted groups default to `zone`. Custom DanNet group names are not supported.
+Omitted groups default to `zone`. Custom DanNet group names are not supported. With `PeerSource='netbots'` only one window is supported, and it shows every NetBots toon whatever its `PeerGroup`.
+
+The key, `default` in this example, is used as the window's name.
 
 Windows can be added, edited and deleted from the config tab.
 
@@ -294,7 +293,7 @@ To sort characters by their EQ group, observe `Group.Leader`, add a column for i
 ```
   Properties = {
     ['Group.Leader'] = { Name='Group.Leader', Type='Observed' }
-  }
+  },
   Columns = {
     ['Group'] = {
       Name='Group',

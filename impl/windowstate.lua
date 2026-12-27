@@ -9,6 +9,7 @@ local mq = require 'mq'
 
 function WindowState:refreshPeers()
     local windowSettings = state.Settings.Windows[self.Name]
+    if not windowSettings then return end
     self.PeerGroup = windowSettings.PeerGroup or 'zone'
     local t = {}
     if state.PeerSource == 'actors' then

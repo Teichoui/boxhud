@@ -6,7 +6,7 @@ local state = require 'state'
 
 local Tab = BaseClass(function(t,tabSettings)
     t.Name = tabSettings['Name']
-    t.Columns = tabSettings['Columns']
+    t.Columns = tabSettings['Columns'] or {}
 end)
 
 function Tab:validate()
