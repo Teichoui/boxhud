@@ -30,7 +30,7 @@ function ConfigurationPanel:drawPropertiesTreeSelector()
         ImGui.TableNextColumn()
         self.Selected = ImGui.Selectable('Add new property...', self.SelectedItemType == 'addnewproperty')
         if self.Selected then
-            if self.SelectedItemType ~= 'addnewproperty' then
+            if self.SelectedItemType ~= 'addnewproperty' or self.NewProperty.EditedName then
                 self.NewProperty = PropertyInput()
             end
             self:selectItem(nil, 'addnewproperty')
@@ -71,7 +71,7 @@ function ConfigurationPanel:drawColumnTreeSelector()
         ImGui.TableNextColumn()
         self.Selected = ImGui.Selectable('Add new column...', self.SelectedItemType == 'addnewcolumn')
         if self.Selected then
-            if self.SelectedItemType ~= 'addnewcolumn' then
+            if self.SelectedItemType ~= 'addnewcolumn' or self.NewColumn.EditedName then
                 self.NewColumn = ColumnInput()
             end
             self:selectItem(nil, 'addnewcolumn')
@@ -111,7 +111,7 @@ function ConfigurationPanel:drawTabTreeSelector()
         ImGui.TableNextColumn()
         self.Selected = ImGui.Selectable('Add new tab...', self.SelectedItemType == 'addnewtab')
         if self.Selected then
-            if self.SelectedItemType ~= 'addnewtab' then
+            if self.SelectedItemType ~= 'addnewtab' or self.NewTab.EditedName then
                 self.NewTab = TabInput()
             end
             self:selectItem(nil, 'addnewtab')
@@ -143,7 +143,7 @@ function ConfigurationPanel:drawWindowTreeSelector()
         ImGui.TableNextColumn()
         self.Selected = ImGui.Selectable('Add new window...', self.SelectedItemType == 'addnewwindow')
         if self.Selected then
-            if self.SelectedItemType ~= 'addnewwindow' then
+            if self.SelectedItemType ~= 'addnewwindow' or self.NewWindow.EditedName then
                 self.NewWindow = WindowInput()
             end
             self:selectItem(nil, 'addnewwindow')
@@ -186,8 +186,8 @@ function ConfigurationPanel:drawAboutSelector()
 end
 
 function ConfigurationPanel:drawLeftPaneWindow()
-    local _,y = ImGui.GetContentRegionAvail()
-    if ImGui.BeginChild("left##"..self.Name, self.LeftPaneSize, y-1, ImGuiChildFlags.Border) then
+    local _, height = ImGui.GetContentRegionAvail()
+    if ImGui.BeginChild("left##"..self.Name, self.LeftPaneSize, height-1, ImGuiChildFlags.Border) then
         local flags = bit32.bor(ImGuiTableFlags.RowBg, ImGuiTableFlags.BordersOuter, ImGuiTableFlags.BordersV, ImGuiTableFlags.ScrollY)
         if ImGui.BeginTable('##configmenu'..self.Name, 1, flags, 0, 0, 0.0) then
             ImGui.TableNextRow()
@@ -243,7 +243,7 @@ function ConfigurationPanel:drawDisplaySettings()
     window.OverrideWindowName = helpers.DrawCheckBox('Use global window name: ', '##overridewindowname', window.OverrideWindowName, 'Do not add the toon name to the ImGui window name, so every toon shares one saved window layout.')
     window.Transparency = helpers.DrawCheckBox('Transparent Window: ', '##transparency', window.Transparency, 'Check this box to toggle transparency of the window.')
     window.TitleBar = helpers.DrawCheckBox('Show Title Bar: ', '##titlebar', window.TitleBar, 'Check this box to toggle showing the title bar.')
-    window.SavePos = helpers.DrawCheckBox('Save Window Position in BoxHUD: ', '##savepos', window.SavePos, 'Keep the window position in the BoxHUD settings file. It is written when you lock or unlock the window or save any setting.')
+    window.SavePos = helpers.DrawCheckBox('Save Window Position in BoxHUD: ', '##savepos', window.SavePos, 'Open the window at the position saved in the BoxHUD settings file. It is written when you lock or unlock the window or save any setting.')
     window.AutoScaleHeight = helpers.DrawCheckBox('Auto Scale Height: ', '##autoscale', window.AutoScaleHeight, 'Auto scale height to fit toons')
     window.RoundedEdges = helpers.DrawCheckBox('Round Edges: ', '##roundedges', window.RoundedEdges, 'Use rounded edges for window style')
     window.Theme = DrawThemeComboBox('Theme', window.Theme, theme.Theme, 'Select a ThemeZ theme')
@@ -327,46 +327,46 @@ end
 
 function ConfigurationPanel:drawImport()
     if ImGui.Button('Choose...') then
-        filedialog.set_file_selector_open(true)
+        filedialog.setFileSelectorOpen(true)
     end
     ImGui.SameLine()
     if ImGui.Button('Import') then
-        if self.tmp_settings then
-            settings.ImportSettings(self.tmp_settings)
-            self.tmp_settings = nil
+        if self.importedSettings then
+            settings.ImportSettings(self.importedSettings)
+            self.importedSettings = nil
             self.ImportFileName = ''
             settings.SaveSettings()
         end
     end
-    if filedialog.is_file_selector_open() then
-        filedialog.draw_file_selector(mq.configDir, '%.lua$')
+    if filedialog.isFileSelectorOpen() then
+        filedialog.drawFileSelector(mq.configDir, '%.lua$')
     end
-    if not filedialog.is_file_selector_open() and filedialog.get_filename() ~= '' then
-        self.ImportFileName = filedialog.get_filename()
-        filedialog:reset_filename()
-        self.tmp_settings = nil
+    if not filedialog.isFileSelectorOpen() and filedialog.getFilename() ~= '' then
+        self.ImportFileName = filedialog.getFilename()
+        filedialog:resetFilename()
+        self.importedSettings = nil
     end
     ImGui.Text('Choosing a file runs it to read its settings. Only choose files you trust.')
     ImGui.Text('Import settings from: ' .. self.ImportFileName)
-    if not self.tmp_settings and self.ImportFileName ~= '' then
+    if not self.importedSettings and self.ImportFileName ~= '' then
         local result, failure = utils.LoadTable(mq.configDir..'/'..self.ImportFileName)
         if result then
-            self.tmp_settings = {Properties = utils.NamedTables(result.Properties), Columns = utils.NamedTables(result.Columns)}
+            self.importedSettings = {Properties = utils.NamedTables(result.Properties), Columns = utils.NamedTables(result.Columns)}
         else
             -- report once and clear the file name so this is not retried every frame
-            print_err('Unable to import \ay%s\ar: %s', self.ImportFileName, failure)
+            printErr('Unable to import \ay%s\ar: %s', self.ImportFileName, failure)
             self.ImportFileName = ''
         end
     end
-    if self.tmp_settings then
+    if self.importedSettings then
         local flags = bit32.bor(ImGuiTableFlags.RowBg, ImGuiTableFlags.BordersOuter, ImGuiTableFlags.BordersV, ImGuiTableFlags.ScrollY)
-        if self.tmp_settings['Properties'] then
+        if self.importedSettings['Properties'] then
             if ImGui.BeginTable('Import Properties', 2, flags, ImGui.GetContentRegionAvail() - 100, 200, 0.0) then
                 ImGui.TableSetupColumn('Select',        bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 0)
                 ImGui.TableSetupColumn('Property Name', bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 1)
                 ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
                 ImGui.TableHeadersRow()
-                for name, entry in pairs(self.tmp_settings['Properties']) do
+                for name, entry in pairs(self.importedSettings['Properties']) do
                     ImGui.TableNextRow()
                     ImGui.TableNextColumn()
                     entry.selected = ImGui.Checkbox('##'..name, entry.selected == true)
@@ -376,13 +376,13 @@ function ConfigurationPanel:drawImport()
                 ImGui.EndTable()
             end
         end
-        if self.tmp_settings['Columns'] then
+        if self.importedSettings['Columns'] then
             if ImGui.BeginTable('Import Columns', 2, flags, ImGui.GetContentRegionAvail() - 100, 200, 0.0) then
                 ImGui.TableSetupColumn('Select',        bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 0)
                 ImGui.TableSetupColumn('Column Name', bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 1)
                 ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
                 ImGui.TableHeadersRow()
-                for name, entry in pairs(self.tmp_settings['Columns']) do
+                for name, entry in pairs(self.importedSettings['Columns']) do
                     ImGui.TableNextRow()
                     ImGui.TableNextColumn()
                     entry.selected = ImGui.Checkbox('##'..name, entry.selected == true)
@@ -413,22 +413,22 @@ function ConfigurationPanel:drawInfo(width)
 end
 
 function ConfigurationPanel:drawRightPaneWindow()
-    local x,y = ImGui.GetContentRegionAvail()
-    if ImGui.BeginChild("right##"..self.Name, x, y-1, ImGuiChildFlags.Border) then
+    local width, height = ImGui.GetContentRegionAvail()
+    if ImGui.BeginChild("right##"..self.Name, width, height-1, ImGuiChildFlags.Border) then
         if self.SelectedItemType == 'displaysettings' then
             self:drawDisplaySettings()
         elseif self.SelectedItemType == 'addnewproperty' then
-            self.NewProperty:draw(x, self)
+            self.NewProperty:draw(width, self)
         elseif self.SelectedItemType == 'addpfromlibrary' then
             self:drawPropertyLibrary()
         elseif self.SelectedItemType == 'addnewcolumn' then
-            self.NewColumn:draw(x, self)
+            self.NewColumn:draw(width, self)
         elseif self.SelectedItemType == 'addcfromlibrary' then
             self:drawColumnLibrary()
         elseif self.SelectedItemType == 'addnewtab' then
-            self.NewTab:draw(x, self)
+            self.NewTab:draw(width, self)
         elseif self.SelectedItemType == 'addnewwindow' then
-            self.NewWindow:draw(x, self)
+            self.NewWindow:draw(width, self)
         elseif self.SelectedItemType == 'property' then
             local property = state.Settings['Properties'][self.SelectedItem]
             if property then
@@ -454,16 +454,16 @@ function ConfigurationPanel:drawRightPaneWindow()
         elseif self.SelectedItemType == 'about' then
             self:drawAbout()
         else
-            self:drawInfo(x)
+            self:drawInfo(width)
         end
     end
     ImGui.EndChild()
 end
 
-function ConfigurationPanel:drawSplitter(thickness, size0, min_size0)
-    local x,y = ImGui.GetCursorPos()
+function ConfigurationPanel:drawSplitter(thickness, size, minSize)
+    local cursorX, cursorY = ImGui.GetCursorPos()
     local delta = 0
-    ImGui.SetCursorPosX(x + size0)
+    ImGui.SetCursorPosX(cursorX + size)
 
     ImGui.PushStyleColor(ImGuiCol.Button, 0, 0, 0, 0)
     ImGui.PushStyleColor(ImGuiCol.ButtonActive, 0, 0, 0, 0)
@@ -476,20 +476,20 @@ function ConfigurationPanel:drawSplitter(thickness, size0, min_size0)
     if ImGui.IsItemActive() then
         delta = ImGui.GetMouseDragDelta()
 
-        if delta < min_size0 - size0 then
-            delta = min_size0 - size0
+        if delta < minSize - size then
+            delta = minSize - size
         end
-        if delta > 275 - size0 then
-            delta = 275 - size0
+        if delta > 275 - size then
+            delta = 275 - size
         end
 
-        size0 = size0 + delta
-        self.LeftPaneSize = size0
+        size = size + delta
+        self.LeftPaneSize = size
     else
         self.BaseLeftPaneSize = self.LeftPaneSize
     end
-    ImGui.SetCursorPosX(x)
-    ImGui.SetCursorPosY(y)
+    ImGui.SetCursorPosX(cursorX)
+    ImGui.SetCursorPosY(cursorY)
 end
 
 function ConfigurationPanel:draw()

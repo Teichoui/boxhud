@@ -19,7 +19,7 @@ alice.parseCount = 0
 alice.comms.queueCommand('/echo ${Me.Name}', 'Bob')
 alice.comms.processCommands()
 bob.comms.processCommands()
-assert(alice.parseCount == 1, 'The sender must parse a peer command once')
+assert(alice.parseCount == 1, 'The sender must parse a toon command once')
 assert(bob.parseCount == 1 and bob.commands[1] == '/echo Alice', 'The receiver must only parse through mq.cmd')
 alice.parseCount = 0
 bob.parseCount = 0

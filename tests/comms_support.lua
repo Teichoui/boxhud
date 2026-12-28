@@ -87,5 +87,5 @@ function support.connect(alice, bob)
 end
 
 printf = function() end
-print_err = function() end
+printErr = function() end
 return support

@@ -1,5 +1,5 @@
 --[[
-Settings file for boxhud.lua script.
+Default settings for BoxHUD, copied to the MQ config folder for each toon.
 
 - PeerSource:           Where to find other toons. Either:
                           - actors
@@ -369,12 +369,12 @@ return {
         --['CWTN.Paused'] = {
         --    Type='Observed',
         --    DependsOnName='Me.Class.ShortName',
-        --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM'
+        --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER'
         --},
         --['CWTN.Mode'] = {
         --    Type='Observed',
         --    DependsOnName='Me.Class.ShortName',
-        --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM'
+        --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER'
         --},
         --['Me.CombatState'] = { Type='Observed'},
         --['FindItemCount[=Water Flask]'] = { Type='Observed' },

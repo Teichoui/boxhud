@@ -17,7 +17,7 @@ local hybrids = utils.Set { 'bard', 'brd', 'ranger', 'rng', 'beastlord', 'bst', 
                       'shd', 'paladin', 'pal' }
 local ranged = utils.Set { 'ranger', 'rng' }
 
-local function format_int(number)
+local function formatInt(number)
 
     local _, _, minus, int, fraction = tostring(number):find('([-]?)(%d+)([.]?%d*)')
     if not int then return tostring(number) end
@@ -33,7 +33,7 @@ end
 local function SetText(value, thresholds, ascending, percentage, colColor, prettify)
     local col = state.Settings.Colors.Default
     if not colColor then
-        if thresholds ~= nil then
+        if thresholds then
             local valueNum = tonumber(value)
             if valueNum == nil then
                 -- not a number (e.g. no value yet or 'ERR'): keep the default color but still show the text
@@ -80,7 +80,7 @@ local function SetText(value, thresholds, ascending, percentage, colColor, prett
     end
     ImGui.PushStyleColor(ImGuiCol.Text, col[1], col[2], col[3], 1)
     if tonumber(value) then
-        if prettify then value = format_int(value) end
+        if prettify then value = formatInt(value) end
         -- right align number values
         if percentage then value = value..'%' end
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetColumnWidth() - ImGui.CalcTextSize(tostring(value)) 
@@ -147,7 +147,7 @@ function Character:drawContextMenu()
         self:drawCmdButton('TAdd##'..self.Name, '/taskadd %s')
 
         if ImGui.SmallButton("Refresh##"..self.Name) then
-            print_msg('Refreshing Actor properties for %s', self:getDisplayName())
+            printMsg('Refreshing Actor properties for %s', self:getDisplayName())
             ImGui.CloseCurrentPopup()
             comms.requestRefresh(self.Name)
         end
@@ -156,7 +156,7 @@ function Character:drawContextMenu()
         local selected = false
         self.CommandInput, selected = ImGui.InputText("##input"..self.Name, self.CommandInput, ImGuiInputTextFlags.EnterReturnsTrue)
         if selected then
-            print_msg("Sending command to %s: %s", self:getDisplayName(), self.CommandInput)
+            printMsg("Sending command to %s: %s", self:getDisplayName(), self.CommandInput)
             ImGui.CloseCurrentPopup()
             comms.queueCommand(self.CommandInput, self.Name)
             self.CommandInput = ''

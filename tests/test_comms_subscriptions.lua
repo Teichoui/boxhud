@@ -2,9 +2,9 @@ local support = require('tests.comms_support')
 local alice = support.newClient('Alice', { ['Me.PctHPs'] = { Type = 'Observed', }, }, { ['Me.PctHPs'] = '95', ['Me.PctMana'] = '65', })
 local bob = support.newClient('Bob', { ['Me.PctMana'] = { Type = 'Observed', }, }, { ['Me.PctHPs'] = '88', ['Me.PctMana'] = '72', })
 support.connect(alice, bob)
-assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '88', 'Each peer must supply the properties requested by the receiver')
-assert(bob.state.Characters.alice.ActorValues['Me.PctMana'] == '65', 'Peers with different settings must exchange both requested property sets')
-assert(alice.state.Characters.bob.ActorValues['Me.PctMana'] == nil, 'Peer state must match the requesting property set')
+assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '88', 'Each toon must supply the properties requested by the receiver')
+assert(bob.state.Characters.alice.ActorValues['Me.PctMana'] == '65', 'Toons with different settings must exchange both requested property sets')
+assert(alice.state.Characters.bob.ActorValues['Me.PctMana'] == nil, 'Toon state must match the requesting property set')
 local previousState = nil
 for _, message in ipairs(support.messages) do
     if message.content.kind == 'state' and message.sender.character == 'Bob' then previousState = message.content end

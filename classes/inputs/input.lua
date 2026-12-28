@@ -7,6 +7,7 @@ local Input = BaseClass(function(input)
     input.Name=''
     input.Valid=true
     input.Message=nil
+    input.EditedName=nil
 end)
 
 return Input

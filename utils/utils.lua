@@ -2,22 +2,49 @@
 local mq = require 'mq'
 local state = require 'state'
 
-function print_msg(msg, ...) printf('\at[\ayBOXHUD\at] \at' .. msg, ...) end
-function print_err(msg, ...) printf('\at[\ayBOXHUD\at] \ar' .. msg, ...) end
+function printMsg(msg, ...) printf('\at[\ayBOXHUD\at] \at' .. msg, ...) end
+function printErr(msg, ...) printf('\at[\ayBOXHUD\at] \ar' .. msg, ...) end
 
 local utils = {}
 
 local theme = nil
 local themeFile = mq.configDir..'/MyThemeZ.lua'
+
+local function isTheme(entry)
+    if type(entry) ~= 'table' or type(entry.Name) ~= 'string' or type(entry.Color) ~= 'table' then return false end
+    for colorId, colorData in pairs(entry.Color) do
+        if type(colorData) ~= 'table' or not utils.IsColor(colorData.Color) then return false end
+        if type(colorId) ~= 'number' and not ImGuiCol[colorData.PropertyName] then return false end
+        if colorData.Color[4] ~= nil and type(colorData.Color[4]) ~= 'number' then return false end
+    end
+    if not entry.Style then return true end
+    if type(entry.Style) ~= 'table' then return false end
+    for styleId, styleData in pairs(entry.Style) do
+        if type(styleData) ~= 'table' then return false end
+        if type(styleId) ~= 'number' and not ImGuiStyleVar[styleData.PropertyName] then return false end
+        if styleData.Size ~= nil and type(styleData.Size) ~= 'number' then return false end
+        if styleData.Size == nil and styleData.X ~= nil and (type(styleData.X) ~= 'number' or type(styleData.Y) ~= 'number') then return false end
+    end
+    return true
+end
+
 function utils.loadTheme()
     if theme then return theme end
     if utils.FileExists(themeFile) then
         local customTheme, failure = utils.LoadTable(themeFile)
         if customTheme and type(customTheme.Theme) == 'table' then
-            theme = customTheme
-            return theme
+            for _, key in ipairs(utils.TableKeys(customTheme.Theme)) do
+                if not isTheme(customTheme.Theme[key]) then
+                    printErr('Theme \ay%s\ar in \ayMyThemeZ.lua\ar is not valid, ignoring it', tostring(key))
+                    customTheme.Theme[key] = nil
+                end
+            end
+            if next(customTheme.Theme) then
+                theme = customTheme
+                return theme
+            end
         end
-        print_err('Unable to load themes from \ayMyThemeZ.lua\ar, using the included themes: %s', failure or 'no Theme table')
+        printErr('Unable to load themes from \ayMyThemeZ.lua\ar, using the included themes: %s', failure or 'no valid themes')
     end
     theme = require('settings.themes')
     return theme
@@ -118,11 +145,11 @@ utils.PluginCheck = function()
     if state.NetBotsCheckPending then
         state.NetBotsCheckPending = false
         if not mq.TLO.Plugin('mq2eqbc').IsLoaded() then
-            print_msg("Plugin \ayMQ2EQBC\ax is required. Loading it now.")
+            printMsg("Plugin \ayMQ2EQBC\ax is required. Loading it now.")
             mq.cmd('/plugin mq2eqbc noauto')
         end
         if not mq.TLO.Plugin('mq2netbots').IsLoaded() then
-            print_msg("Plugin \ayMQ2NetBots\ax is required. Loading it now.")
+            printMsg("Plugin \ayMQ2NetBots\ax is required. Loading it now.")
             mq.cmd('/plugin mq2netbots noauto')
         end
     end

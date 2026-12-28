@@ -68,8 +68,8 @@ loadfile = function(path)
     loadedPath = path
     return function() return configuration end
 end
-print_msg = function() end
-print_err = function() errors = errors + 1 end
+printMsg = function() end
+printErr = function() errors = errors + 1 end
 local settings = require('settings.settings')
 require('state').MyName = 'Alice'
 settings.LoadSettings({})

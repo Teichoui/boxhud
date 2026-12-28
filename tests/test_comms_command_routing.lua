@@ -2,7 +2,7 @@ local support = require('tests.comms_support')
 local alice = support.newClient('Alice', {}, {})
 local bob = support.newClient('Bob', {}, {})
 local errors = {}
-print_err = function(message, ...) table.insert(errors, string.format(message, ...)) end
+printErr = function(message, ...) table.insert(errors, string.format(message, ...)) end
 alice.plugins.mq2dannet = true
 alice.plugins.mq2eqbc = true
 support.connect(alice, bob)

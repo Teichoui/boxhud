@@ -11,7 +11,7 @@ end
 tickAll()
 tickAll()
 local errors = {}
-print_err = function(message, ...) table.insert(errors, string.format(message, ...)) end
+printErr = function(message, ...) table.insert(errors, string.format(message, ...)) end
 alice.receive({sender = {server = 'test', character = 'Bob'}, content = {protocol = 2, kind = 'leave', session = 'old-run'}})
 assert(alice.state.Characters.bob, 'A leave from another run must be ignored')
 bob.comms.stop()

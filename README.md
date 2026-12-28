@@ -15,7 +15,7 @@ BoxHUD was originally written by aquietone. Teichou maintains this Actors versio
 - MQ2Nav for the `Nav To` and `Come To Me` buttons
 - MQ2EQBC and MQ2NetBots only for NetBots properties or `PeerSource='netbots'`. BoxHUD loads both plugins when your settings use them
 
-MQ finds other computers on the same LAN by itself. If they do not connect, set `NetworkPeers` in MacroQuest.ini to their IPv4 addresses.
+MQ finds other computers on the same LAN by itself. If they do not connect, add their IPv4 addresses to the `[NetworkPeers]` section of MacroQuest.ini, such as `192.168.1.101=0`. The `0` uses the default port.
 
 # Installation
 
@@ -91,7 +91,7 @@ Drag the headers to rearrange the columns:
 ![](images/example-tablerearrange.png)
 
 Finding other toons can take up to five seconds. After that each toon sends only the values that changed, with a full update every 5 seconds. Each toon can use its own settings.
-Rows with no update for 10 seconds are greyed out. Toons that stop sending are removed after `StaleDataTimeout`.
+Rows with no update for 10 seconds are greyed out. In NetBots mode this only applies to toons that also run BoxHUD. Toons that stop sending are removed after `StaleDataTimeout`.
 
 ## Commands from other toons
 Your toons can run commands on each other through BoxHUD: the buttons, `Send Command`, and any button column you add. BoxHUD accepts these from toons that are connected to your MQ through the MacroQuest launcher and are on the same server. If you share an Actors network with other people, turn off `Accept commands from other toons` in Configuration > Display Settings, or set `AcceptCommands=false` in the settings file, on each toon that should refuse them.
@@ -134,12 +134,12 @@ Use dependency settings to avoid evaluating properties on toons that do not prov
       ['Name']='CWTN.Mode',
       ['Type']='Observed',
       ['DependsOnName']='Me.Class.ShortName',
-      ['DependsOnValue']='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM'
+      ['DependsOnValue']='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER'
     }
   }
 ```
 
-The example above would observe `CWTN.Mode` only on toons whose class is listed in `DependsOnValue`, which are the classes that have CWTN plugins available.
+The example above would observe `CWTN.Mode` only on toons whose class is listed in `DependsOnValue`. Change the list to match the CWTN plugins you use.
 
 `DependsOnValue` is a comma separated list, matched as plain text and ignoring case. Add `['Inverse']=true` to do the opposite, and observe the property only on toons whose value is **not** in the list.
 
@@ -181,7 +181,7 @@ All 3 types of properties can be mixed together, provided they have unique names
       Name='CWTN.Mode',
       Type='Observed',
       DependsOnName='Me.Class.ShortName',
-      DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM'
+      DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER'
     }
   }
 ```
@@ -235,6 +235,8 @@ Each tab includes a name and list of columns to be included in that tab, for exa
     },
 ```
 
+A new tab is added to the window you create it from. Edit the other windows to show it there too.
+
 ![Adding a tab in the Configuration tab](images/example-add-tab.png)
 
 ## Windows
@@ -278,8 +280,6 @@ To sort toons by their EQ group, observe `Group.Leader`, add a column for it, an
   }
 ```
 
-Some other configuration options include:
-
 ## PeerSource
 Use **actors** (default) or **netbots**. Actors shows toons running this script on the same server. NetBots shows every connected NetBots toon, but Observed values still need BoxHUD running on that toon. Commands to a toon without BoxHUD are sent with `/dex` if MQ2DanNet is loaded, otherwise with `/bct` if MQ2EQBC is loaded.
 
@@ -295,7 +295,7 @@ Configure the time in seconds before entries without new snapshots are removed. 
 **Default**: 30
 
 ## AcceptCommands
-Set to **false** to refuse commands from other toons.
+Set to **false** to refuse commands from other toons. This covers commands sent through BoxHUD. MQ2DanNet and MQ2EQBC still run what they receive.
 **Default**: true
 
 # Running the tests

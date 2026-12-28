@@ -10,8 +10,8 @@ local PropertyInput = BaseClass(Input(), function(input)
     input.DependsOnValue=''
     input.Inverse=false
     input.FromIDProperty=''
-    input.showsavewarning = false
-    input.savewarningname = ''
+    input.showSaveWarning = false
+    input.saveWarningName = ''
     input.saveWarningType = nil
 end)
 

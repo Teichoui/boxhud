@@ -10,27 +10,30 @@ local comms = require 'utils.comms'
 local mq = require 'mq'
 
 local settings = {}
-local settings_file = nil
+local settingsFile = nil
 local FOLDER = 'boxhud'
 
 local function ValidateSections()
     if type(state.Settings) ~= 'table' then
-        print_err('The settings file did not return a table')
+        printErr('The settings file did not return a table')
         return false
     end
     local valid = true
     for _, section in ipairs({'Properties', 'Columns', 'Tabs', 'Windows'}) do
         local entries = state.Settings[section]
         if entries and type(entries) ~= 'table' then
-            print_err('%s must be a table', section)
+            printErr('%s must be a table', section)
             valid = false
         else
             for name, entry in pairs(entries or {}) do
                 if type(entry) ~= 'table' then
-                    print_err('[%s %s] must be a table', section, tostring(name))
+                    printErr('[%s %s] must be a table', section, tostring(name))
                     valid = false
                 elseif section ~= 'Tabs' and type(name) ~= 'string' then
-                    print_err('[%s %s] needs a name', section, tostring(name))
+                    printErr('[%s %s] needs a name', section, tostring(name))
+                    valid = false
+                elseif section == 'Tabs' and type(name) ~= 'number' then
+                    printErr('[Tabs %s] must be a list entry with a Name, not a named key', tostring(name))
                     valid = false
                 end
             end
@@ -48,11 +51,11 @@ local function ValidateOptionalSettings()
     elseif peerSource == 'netbots' then
         state.PeerSource = 'netbots'
     else
-        print_err('PeerSource must be either \'actors\', \'dannet\' or \'netbots\'')
+        printErr('PeerSource must be either \'actors\', \'dannet\' or \'netbots\'')
         return false
     end
-    if not state.Settings['Windows'] then
-        print_msg('No windows defined, adding default')
+    if not state.Settings['Windows'] or not next(state.Settings['Windows']) then
+        printMsg('No windows defined, adding default')
         state.Settings['Windows'] = {
             ['default'] = Window({Name='default',Tabs={},Transparency=false,TitleBar=false,pos={x=400,y=400},size={w=460,h=177},Locked=false,SavePos=true,OverrideWindowName=false,AutoScaleHeight=false,RoundedEdges=false})
         }
@@ -75,7 +78,7 @@ local function ValidateOptionalSettings()
     if state.PeerSource == 'actors' then
         for name, window in pairs(state.Settings['Windows']) do
             if window.PeerGroup ~= 'all' and window.PeerGroup ~= 'zone' and window.PeerGroup ~= 'group' then
-                print_msg('Toon group \ay%s\at for window \ay%s\at is not all, zone or group, using zone', tostring(window.PeerGroup), name)
+                printMsg('Toon group \ay%s\at for window \ay%s\at is not all, zone or group, using zone', tostring(window.PeerGroup), name)
                 window.PeerGroup = 'zone'
             end
         end
@@ -102,7 +105,7 @@ local function ValidateOptionalSettings()
         local windowCount = 0
         for _ in pairs(state.Settings['Windows']) do windowCount = windowCount + 1 end
         if windowCount > 1 then
-            print_err('NetBots only supports 1 window')
+            printErr('NetBots only supports 1 window')
             return false
         end
         local classPropertyFound = false
@@ -126,19 +129,19 @@ local function ValidateOptionalSettings()
     if state.Settings['RefreshInterval'] and type(state.Settings['RefreshInterval']) == 'number' then
         state.RefreshInterval = math.min(math.max(state.Settings['RefreshInterval'], 50), 5000)
         if state.RefreshInterval ~= state.Settings['RefreshInterval'] then
-            print_msg('RefreshInterval %s is outside 50 to 5000 milliseconds, using %d', state.Settings['RefreshInterval'], state.RefreshInterval)
+            printMsg('RefreshInterval %s is outside 50 to 5000 milliseconds, using %d', state.Settings['RefreshInterval'], state.RefreshInterval)
         end
     end
     if state.Settings['StaleDataTimeout'] and type(state.Settings['StaleDataTimeout']) == 'number' then
         state.StaleDataTimeout = state.Settings['StaleDataTimeout']
         if state.StaleDataTimeout < 10 then
-            print_msg('StaleDataTimeout %s is below the 10 second minimum, using 10', state.StaleDataTimeout)
+            printMsg('StaleDataTimeout %s is below the 10 second minimum, using 10', state.StaleDataTimeout)
             state.StaleDataTimeout = 10
         end
     end
     if state.Settings['AcceptCommands'] == nil then state.Settings['AcceptCommands'] = true end
     if type(state.Settings['AcceptCommands']) ~= 'boolean' then
-        print_err('AcceptCommands must be true or false')
+        printErr('AcceptCommands must be true or false')
         return false
     end
     if type(state.Settings['Colors']) ~= 'table' then state.Settings['Colors'] = {} end
@@ -152,7 +155,7 @@ end
 local function ValidateSettings()
     local valid = true
     if not ValidateSections() or not ValidateOptionalSettings() then
-        print_err('Exiting due to invalid configuration. Review the output above.')
+        printErr('Exiting due to invalid configuration. Review the output above.')
         mq.exit()
         return false
     end
@@ -188,7 +191,7 @@ local function ValidateSettings()
         valid = window:validate() and valid
     end
     if not valid then
-        print_err('Exiting due to invalid configuration. Review the output above.')
+        printErr('Exiting due to invalid configuration. Review the output above.')
         mq.exit()
     end
     return valid
@@ -196,51 +199,51 @@ end
 
 local function LoadFile(path)
     local loaded, failure = utils.LoadTable(path)
-    if not loaded then print_err('Unable to read \ay%s\ar: %s', path, failure) end
+    if not loaded then printErr('Unable to read \ay%s\ar: %s', path, failure) end
     return loaded
 end
 
 settings.LoadSettings = function(arg)
     local characterFile = string.format('boxhud-settings-%s.lua', state.MyName:lower())
     local server = mq.TLO.EverQuest.Server()
-    settings_file = arg[1] or characterFile
+    settingsFile = arg[1] or characterFile
     if not arg[1] and server and server ~= '' then
-        settings_file = string.format('boxhud-settings-%s-%s.lua', server:lower(), state.MyName:lower())
+        settingsFile = string.format('boxhud-settings-%s-%s.lua', server:lower(), state.MyName:lower())
     end
-    local settings_path = string.format('%s/%s', mq.configDir, settings_file)
+    local settingsPath = string.format('%s/%s', mq.configDir, settingsFile)
     local characterPath = string.format('%s/%s', mq.configDir, characterFile)
-    local old_settings_path = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, arg[1] or characterFile)
-    local default_settings_path = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, 'boxhud-settings.lua')
+    local oldSettingsPath = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, arg[1] or characterFile)
+    local defaultSettingsPath = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, 'boxhud-settings.lua')
 
-    if utils.FileExists(settings_path) then
-        print_msg('Loading settings from file: %s', settings_file)
-        state.Settings = LoadFile(settings_path)
+    if utils.FileExists(settingsPath) then
+        printMsg('Loading settings from file: %s', settingsFile)
+        state.Settings = LoadFile(settingsPath)
     elseif not arg[1] and utils.FileExists(characterPath) then
-        print_msg('Copying config/%s to config/%s', characterFile, settings_file)
-        if not utils.CopyFile(characterPath, settings_path) then
-            print_err('Could not write config/%s, using config/%s', settings_file, characterFile)
-            settings_file = characterFile
-            settings_path = characterPath
+        printMsg('Copying config/%s to config/%s', characterFile, settingsFile)
+        if not utils.CopyFile(characterPath, settingsPath) then
+            printErr('Could not write config/%s, using config/%s', settingsFile, characterFile)
+            settingsFile = characterFile
+            settingsPath = characterPath
         end
-        print_msg('Loading settings from file: %s', settings_file)
-        state.Settings = LoadFile(settings_path)
-    elseif utils.FileExists(old_settings_path) then
-        -- copy old settings to new location in boxhud folder
-        print_msg('Copying lua/%s/settings/%s to config/%s', FOLDER, arg[1] or characterFile, settings_file)
-        if utils.CopyFile(old_settings_path, settings_path) then
-            print_msg('Loading settings from file: %s', settings_file)
-            state.Settings = LoadFile(settings_path)
+        printMsg('Loading settings from file: %s', settingsFile)
+        state.Settings = LoadFile(settingsPath)
+    elseif utils.FileExists(oldSettingsPath) then
+        -- copy old settings from the boxhud folder to the MQ config folder
+        printMsg('Copying lua/%s/settings/%s to config/%s', FOLDER, arg[1] or characterFile, settingsFile)
+        if utils.CopyFile(oldSettingsPath, settingsPath) then
+            printMsg('Loading settings from file: %s', settingsFile)
+            state.Settings = LoadFile(settingsPath)
         else
-            print_err('Could not write config/%s, loading lua/%s/settings/%s', settings_file, FOLDER, arg[1] or characterFile)
-            state.Settings = LoadFile(old_settings_path)
+            printErr('Could not write config/%s, loading lua/%s/settings/%s', settingsFile, FOLDER, arg[1] or characterFile)
+            state.Settings = LoadFile(oldSettingsPath)
         end
     else
-        print_msg('Loading default settings from file: boxhud-settings')
+        printMsg('Loading default settings from file: boxhud-settings')
         -- Default settings
         state.Settings = require(FOLDER..'.settings.boxhud-settings')
         -- Copy defaults into toon specific settings
-        if not utils.CopyFile(default_settings_path, settings_path) then
-            print_err('Could not write config/%s', settings_file)
+        if not utils.CopyFile(defaultSettingsPath, settingsPath) then
+            printErr('Could not write config/%s', settingsFile)
         end
     end
 
@@ -248,11 +251,11 @@ settings.LoadSettings = function(arg)
 end
 
 settings.SaveSettings = function()
-    local settings_path = string.format('%s/%s', mq.configDir, settings_file)
-    mq.pickle(settings_path, state.Settings)
+    local settingsPath = string.format('%s/%s', mq.configDir, settingsFile)
+    mq.pickle(settingsPath, state.Settings)
     comms.propertiesChanged()
-    if not utils.IsWritable(settings_path) then
-        print_err('Could not write config/%s, changes will be lost when BoxHUD ends', settings_file)
+    if not utils.IsWritable(settingsPath) then
+        printErr('Could not write config/%s, changes will be lost when BoxHUD ends', settingsFile)
         return false
     end
     return true
@@ -264,7 +267,7 @@ local function ImportProperty(newProperties, propName, visited)
     local propSettings = newProperties[propName]
     if not propSettings or not propSettings.selected then return end
     if state.Settings['Properties'][propName] then
-        print_err('Property \'%s\' already exists, skipping import.', propName)
+        printErr('Property \'%s\' already exists, skipping import.', propName)
         return
     end
     if propSettings.Type == 'Observed' then
@@ -279,15 +282,15 @@ local function ImportProperty(newProperties, propName, visited)
     end
 end
 
-settings.ImportSettings = function(new_settings)
-    if new_settings['Properties'] then
+settings.ImportSettings = function(newSettings)
+    if newSettings['Properties'] then
         local visited = {}
-        for propName in pairs(new_settings['Properties']) do
-            ImportProperty(new_settings['Properties'], propName, visited)
+        for propName in pairs(newSettings['Properties']) do
+            ImportProperty(newSettings['Properties'], propName, visited)
         end
     end
-    if new_settings['Columns'] then
-        for columnName,columnSettings in pairs(new_settings['Columns']) do
+    if newSettings['Columns'] then
+        for columnName,columnSettings in pairs(newSettings['Columns']) do
             if columnSettings.selected then
                 if not state.Settings['Columns'][columnName] then
                     local column = Column(columnSettings)
@@ -296,7 +299,7 @@ settings.ImportSettings = function(new_settings)
                         state.Settings['Columns'][columnName] = column
                     end
                 else
-                    print_err('Column \'%s\' already exists, skipping import.', columnName)
+                    printErr('Column \'%s\' already exists, skipping import.', columnName)
                 end
             end
         end

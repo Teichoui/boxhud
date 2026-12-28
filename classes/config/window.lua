@@ -31,12 +31,12 @@ function Window:validate()
     local valid = true
     if not self.Name or type(self.Name) ~= 'string' or string.len(self.Name) == 0 then
         message = 'Window name is invalid. Name must be a non-empty string'
-        print_err('[Window %s] %s', self.Name, message)
+        printErr('[Window %s] %s', self.Name, message)
         return false, message
     end
     if state.PeerSource == 'actors' and self.PeerGroup and self.PeerGroup ~= 'all' and self.PeerGroup ~= 'zone' and self.PeerGroup ~= 'group' then
         message = 'Actors toon groups must be all, zone or group.'
-        print_err('[Window %s] %s', self.Name, message)
+        printErr('[Window %s] %s', self.Name, message)
         return false, message
     end
     if self.Tabs then
@@ -45,18 +45,18 @@ function Window:validate()
                 if type(tab) == 'string' and string.len(tab) > 0 then
                     if not utils.GetTabByName(tab) then
                         message = string.format('Window references a tab which does not exist. Tab=%s', tab)
-                        print_err('[Window %s] %s', self.Name, message)
+                        printErr('[Window %s] %s', self.Name, message)
                         valid = false
                     end
                 else
                     message = 'Window \'Tab\' values must be non-empty \'string\''
-                    print_err('[Window %s] %s', self.Name, message)
+                    printErr('[Window %s] %s', self.Name, message)
                     valid = false
                 end
             end
         else
             message = 'Window \'Tab\' is an unexpected format. \'Tabs\' must be a table.'
-            print_err('[Window %s] %s', self.Name, message)
+            printErr('[Window %s] %s', self.Name, message)
             valid = false
         end
     end

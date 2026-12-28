@@ -57,4 +57,4 @@ support.time = support.time + 30001
 bob.comms.processCommands()
 assert(#bob.commands == executedCount, 'A command must expire while waiting in the queue')
 bob.receive({sender = {server = 'test', character = 'Alice'}, content = deliveredCommand, reply = function() end})
-assert(#bob.state.CommandQueue == 0, 'Commands from stale peers must be ignored')
+assert(#bob.state.CommandQueue == 0, 'Commands from stale toons must be ignored')

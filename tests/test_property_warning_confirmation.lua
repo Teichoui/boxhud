@@ -19,6 +19,11 @@ support.mq.TLO = setmetatable({}, {
         return nil
     end,
 })
+support.mq.parse = function()
+    assert(not rendering, 'Property warnings must not parse during render')
+    reads = reads + 1
+    return 'NULL'
+end
 settings.SaveSettings = function() saveCount = saveCount + 1 end
 helpers.HelpMarker = function() end
 helpers.DrawLabelAndTextInput = function(_, _, value) return value end
@@ -49,7 +54,7 @@ assert(saveCount == 0, 'Confirm must wait for main-loop warning checks')
 assert(confirmDisabled == true, 'Pending confirmation must be visibly disabled')
 assert(reads == 0, 'Opening confirmation must not query TLOs from render')
 input:updateWarning()
-assert(draw(input):find("TLO \"Unknown\" doesn't look familiar.", 1, true), 'Completed checks must display the warning')
+assert(draw(input):find('"Unknown" has no value', 1, true), 'Completed checks must display the warning')
 assert(confirmDisabled == false)
 draw(input, 'Confirm')
 assert(saveCount == 1 and support.state.Settings.Properties.Unknown, 'Acknowledged warnings must remain overridable')
@@ -61,7 +66,7 @@ input:updateWarning()
 input.Type = 3
 draw(input, 'Confirm')
 assert(saveCount == 1, 'Changing type must invalidate pending confirmation')
-assert(not input.showsavewarning and input.warningName == nil, 'Changing type must discard stale warning data')
+assert(not input.showSaveWarning and input.warningName == nil, 'Changing type must discard stale warning data')
 draw(input, 'Save##newpropdefault')
 draw(input, 'Confirm')
 assert(saveCount == 1 and confirmDisabled == true, 'A new type must complete its own staged check')
@@ -77,7 +82,7 @@ input:updateWarning()
 input.Name = 'SecondName'
 draw(input, 'Confirm')
 assert(saveCount == 2, 'Changing name must invalidate pending confirmation')
-assert(not input.showsavewarning and input.warningName == nil, 'Changing name must discard stale warning data')
+assert(not input.showSaveWarning and input.warningName == nil, 'Changing name must discard stale warning data')
 draw(input, 'Save##newpropdefault')
 draw(input, 'Confirm')
 assert(saveCount == 2 and confirmDisabled == true, 'A new name must complete its own staged check')

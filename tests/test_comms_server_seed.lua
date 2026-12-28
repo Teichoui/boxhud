@@ -3,7 +3,7 @@ support.dropKinds.probe = true
 local alice = support.newClient('Alice', { ['Me.PctHPs'] = { Type = 'Observed', }, }, { ['Me.PctHPs'] = '95', })
 local bob = support.newClient('Bob', {}, { ['Me.PctHPs'] = '88', })
 local warnings = {}
-print_err = function(message) table.insert(warnings, message) end
+printErr = function(message) table.insert(warnings, message) end
 support.connect(alice, bob)
 assert(alice.state.Characters.bob.ActorValues['Me.PctHPs'] == '88', 'EverQuest.Server must be enough to exchange state without a probe reply')
 assert(#warnings == 0, 'A missing probe reply must not warn right away')

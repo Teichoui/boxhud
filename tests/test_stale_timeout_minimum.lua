@@ -25,8 +25,8 @@ package.preload['utils.utils'] = function()
     }
 end
 loadfile = function() return function() return configuration end end
-print_msg = function(message, ...) table.insert(messages, string.format(message, ...)) end
-print_err = function() end
+printMsg = function(message, ...) table.insert(messages, string.format(message, ...)) end
+printErr = function() end
 local settings = require('settings.settings')
 require('state').MyName = 'Alice'
 local state = require('state')

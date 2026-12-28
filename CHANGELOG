@@ -8,12 +8,17 @@
 - Mistakes in a settings file print a message instead of a Lua error, and importing a malformed file no longer ends the script
 - Fix the Configuration tab ending the script when the settings file had no Name column or a mapping used true or false
 - Theme colors now go to the right parts of the window on current MQ
-- A MyThemeZ.lua with an error no longer stops BoxHUD. The included themes are used instead
+- A MyThemeZ.lua with an error no longer stops BoxHUD. The included themes are used instead, and a theme that is not valid is left out with a message
 - Use the all property when a toon has no value yet for its class property
 - Prefer Me.Class.ShortName when Me.Class is also observed, so class columns keep working
 - Toons asking for the same properties share one reading, which lowers the work done with many toons
 - Commands run before values are read, so buttons respond sooner
-- In NetBots mode a new tab now shows in the window, and tabs can be deleted
+- A new tab now shows in the window you create it from. In NetBots mode tabs can also be deleted
+- Adding a property, column, tab or window under a name that is already used shows a message instead of replacing it
+- Columns without properties and buttons without an action are not saved, and properties that will stay blank print a message
+- Me.Level cannot be deleted while Name includes Level is on
+- Adding a property from a plugin, such as CWTN.Mode, no longer ends BoxHUD when that plugin is unloaded
+- An empty Windows section adds the default window
 - Changing the type of a property removes the settings the new type does not use
 - A white column color is saved, and columns with a blank or repeated class are not saved
 - Deleted properties stop affecting toons right away, and names no longer flicker between invisibility colors

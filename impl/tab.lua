@@ -3,6 +3,7 @@ local TabInput = require 'classes.inputs.tabinput'
 local helpers = require 'utils.uihelpers'
 local state = require 'state'
 local settings = require 'settings.settings'
+local utils = require 'utils.utils'
 
 function TabInput:toTab()
     local tab = Tab({})
@@ -26,7 +27,7 @@ function TabInput:fromTab(tab)
 end
 
 function TabInput:draw(width, configPanel)
-    ImGui.TextColored(1, 0, 1, 1, "Add New Tab")
+    ImGui.TextColored(1, 0, 1, 1, self.EditedName and 'Edit Tab: '..self.EditedName or 'Add New Tab')
     ImGui.Separator()
     self.Name = helpers.DrawLabelAndTextInput('Name(*): ', '##newtabname', self.Name, 'The name of the tab which will be displayed in the Tab bar.')
     ImGui.Text('Columns: ')
@@ -72,6 +73,9 @@ function TabInput:draw(width, configPanel)
         local ok = false
         local tab = self:toTab()
         ok, self.Message = tab:validate()
+        if ok and self.Name ~= self.EditedName and utils.GetTabByName(self.Name) then
+            ok, self.Message = false, 'That name is already used.'
+        end
         if ok then
             local foundExisting = false
             for tabIdx,existingTab in ipairs(state.Settings['Tabs']) do
@@ -84,7 +88,7 @@ function TabInput:draw(width, configPanel)
             if not foundExisting then
                 table.insert(state.Settings['Tabs'], tab)
             end
-            if state.PeerSource == 'netbots' and not tab:references(false) then
+            if (state.PeerSource == 'netbots' or not foundExisting) and not tab:references(false) then
                 table.insert(state.Settings['Windows'][configPanel.Name].Tabs, tab.Name)
             end
             settings.SaveSettings()
@@ -123,6 +127,7 @@ function Tab:draw(configPanel)
     ImGui.Separator()
     if ImGui.SmallButton('Edit##'..self.Name) then
         configPanel.NewTab = TabInput:fromTab(self)
+        configPanel.NewTab.EditedName = self.Name
         configPanel:selectItem(nil, 'addnewtab')
     end
     ImGui.SameLine()
@@ -145,7 +150,7 @@ function Tab:draw(configPanel)
             settings.SaveSettings()
             configPanel:clearSelection()
         else
-            print_err('Cannot delete tab \ay%s\ar, it is still used by a window', self.Name)
+            printErr('Cannot delete tab \ay%s\ar, it is still used by a window', self.Name)
         end
     end
     ImGui.Text('Columns:')

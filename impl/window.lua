@@ -10,8 +10,8 @@ local theme = utils.loadTheme()
 math.randomseed(os.time())
 local tableRandom = math.random(1,100)
 
-local current_sort_specs = {}
-local current_columns = {}
+local currentSortSpecs = {}
+local currentColumns = {}
 local function GetSortValue(name, column)
     local character = state.Characters[name]
     local value = nil
@@ -22,52 +22,52 @@ local function GetSortValue(name, column)
     return tostring(value)
 end
 
-local function CompareWithSortSpecs(a, b)
-    for n = 1, current_sort_specs.SpecsCount, 1 do
+local function CompareWithSortSpecs(left, right)
+    for n = 1, currentSortSpecs.SpecsCount, 1 do
         -- Here we identify columns using the ColumnUserID value that we ourselves passed to TableSetupColumn()
-        -- We could also choose to identify columns based on their index (sort_spec.ColumnIndex), which is simpler!
-        local sort_spec = current_sort_specs:Specs(n)
+        -- We could also choose to identify columns based on their index (sortSpec.ColumnIndex), which is simpler!
+        local sortSpec = currentSortSpecs:Specs(n)
         local delta = 0
 
-        local columnName = current_columns[sort_spec.ColumnUserID]
+        local columnName = currentColumns[sortSpec.ColumnUserID]
         local column = state.Settings.Columns[columnName]
         if not column then
-            return a < b
+            return left < right
         end
-        local aVal = nil
-        local bVal = nil
+        local leftValue = nil
+        local rightValue = nil
         if column.Name == 'Name' or not column.Properties then
-            aVal = tostring(a)
-            bVal = tostring(b)
+            leftValue = tostring(left)
+            rightValue = tostring(right)
         else
-            aVal = GetSortValue(a, column)
-            bVal = GetSortValue(b, column)
+            leftValue = GetSortValue(left, column)
+            rightValue = GetSortValue(right, column)
         end
-        local aNum, bNum = tonumber(aVal), tonumber(bVal)
-        if aNum ~= nil and bNum ~= nil then
-            if aNum < bNum then
+        local leftNumber, rightNumber = tonumber(leftValue), tonumber(rightValue)
+        if leftNumber ~= nil and rightNumber ~= nil then
+            if leftNumber < rightNumber then
                 delta = -1
-            elseif bNum < aNum then
+            elseif rightNumber < leftNumber then
                 delta = 1
             else
                 delta = 0
             end
-        elseif aNum ~= nil then
+        elseif leftNumber ~= nil then
             -- numbers sort before non-numbers so the ordering stays consistent for table.sort
             delta = -1
-        elseif bNum ~= nil then
+        elseif rightNumber ~= nil then
             delta = 1
         else
-            if aVal < bVal then
+            if leftValue < rightValue then
                 delta = -1
-            elseif bVal < aVal then
+            elseif rightValue < leftValue then
                 delta = 1
             else
                 delta = 0
             end
         end
         if delta ~= 0 then
-            if sort_spec.SortDirection == ImGuiSortDirection.Ascending then
+            if sortSpec.SortDirection == ImGuiSortDirection.Ascending then
                 return delta < 0
             end
             return delta > 0
@@ -76,7 +76,7 @@ local function CompareWithSortSpecs(a, b)
 
     -- Always return a way to differentiate items.
     -- Your own compare function may want to avoid fallback on implicit sort specs e.g. a Name compare if it wasn't already part of the sort specs.
-    return a < b
+    return left < right
 end
 
 function Window:drawTableTab(columns, tabName)
@@ -95,20 +95,20 @@ function Window:drawTableTab(columns, tabName)
             end
         end
         ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
-        local sort_specs = ImGui.TableGetSortSpecs()
-        if sort_specs then
+        local sortSpecs = ImGui.TableGetSortSpecs()
+        if sortSpecs then
             local windowState = state.WindowStates[self.Name]
-            if sort_specs.SpecsDirty or windowState.ToonsDirty then
+            if sortSpecs.SpecsDirty or windowState.ToonsDirty then
                 if #state.WindowStates[self.Name].Toons > 0 then
-                    current_sort_specs = sort_specs
-                    current_columns = columns
+                    currentSortSpecs = sortSpecs
+                    currentColumns = columns
                     state.WindowStates[self.Name].SortedToons = utils.TableClone(state.WindowStates[self.Name].Toons)
                     table.sort(state.WindowStates[self.Name].SortedToons, CompareWithSortSpecs)
-                    current_sort_specs = nil
-                    current_columns = nil
+                    currentSortSpecs = nil
+                    currentColumns = nil
                 end
-                sort_specs.SpecsDirty = false
-                windowState.SortByValue = sort_specs.SpecsCount > 1 or (sort_specs.SpecsCount == 1 and columns[sort_specs:Specs(1).ColumnUserID] ~= 'Name')
+                sortSpecs.SpecsDirty = false
+                windowState.SortByValue = sortSpecs.SpecsCount > 1 or (sortSpecs.SpecsCount == 1 and columns[sortSpecs:Specs(1).ColumnUserID] ~= 'Name')
                 windowState.ToonsDirty = false
             end
         end
@@ -121,8 +121,8 @@ function Window:drawTableTab(columns, tabName)
         end
         clipper:Begin(#state.WindowStates[self.Name].SortedToons)
         while clipper:Step() do
-            for row_n = clipper.DisplayStart, clipper.DisplayEnd - 1, 1 do
-                local clipName = state.WindowStates[self.Name].SortedToons[row_n+1]
+            for row = clipper.DisplayStart, clipper.DisplayEnd - 1, 1 do
+                local clipName = state.WindowStates[self.Name].SortedToons[row+1]
                 local char = state.Characters[clipName]
                 if char and char.Properties then
                     local stale = char.Stale
@@ -265,7 +265,7 @@ function WindowInput:fromWindow(window)
 end
 
 function WindowInput:draw(width, configPanel)
-    ImGui.TextColored(1, 0, 1, 1, "Add New Window")
+    ImGui.TextColored(1, 0, 1, 1, self.EditedName and 'Edit Window: '..self.EditedName or 'Add New Window')
     ImGui.Separator()
     self.Name = helpers.DrawLabelAndTextInput('Name(*): ', '##newwindowname', self.Name, 'The name of the window to be added.')
     if state.PeerSource == 'actors' then
@@ -306,6 +306,9 @@ function WindowInput:draw(width, configPanel)
         local ok = false
         local window = self:toWindow()
         ok, self.Message = window:validate()
+        if ok and self.Name ~= self.EditedName and state.Settings.Windows[self.Name] then
+            ok, self.Message = false, 'That name is already used.'
+        end
         if ok then
             if state.Settings.Windows[self.Name] then
                 state.Settings.Windows[self.Name].Tabs = window.Tabs
@@ -332,6 +335,7 @@ function Window:draw(configPanel)
     ImGui.Separator()
     if ImGui.SmallButton('Edit##'..self.Name) then
         configPanel.NewWindow = WindowInput:fromWindow(self)
+        configPanel.NewWindow.EditedName = self.Name
         configPanel:selectItem(nil, 'addnewwindow')
     end
     if TableLength(state.Settings['Windows']) > 1 then
@@ -363,7 +367,7 @@ function Window:drawTheme()
     local colorCount = 0
     local styleCount = 0
     for colorId, colorData in pairs(selected.Color) do
-        ImGui.PushStyleColor(ImGuiCol[colorData.PropertyName] or colorId, ImVec4(colorData.Color[1], colorData.Color[2], colorData.Color[3], colorData.Color[4]))
+        ImGui.PushStyleColor(ImGuiCol[colorData.PropertyName] or colorId, ImVec4(colorData.Color[1], colorData.Color[2], colorData.Color[3], colorData.Color[4] or 1))
         colorCount = colorCount + 1
     end
     for styleId, styleData in pairs(selected.Style or {}) do

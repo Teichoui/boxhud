@@ -28,12 +28,12 @@ function Column:validateProperties()
         if type(propName) == 'string' and string.len(propName) > 0 then
             if not state.Settings['Properties'][propName] then
                 message = string.format('Column \'Properties\' must reference a valid \'Observed\', \'NetBots\' or \'Spawn\' property. Name=%s', propName)
-                print_err('[Column %s] %s', self.Name, message)
+                printErr('[Column %s] %s', self.Name, message)
                 valid = false
             end
         else
             message = 'Column \'Properties\' must be non-empty \'string\''
-            print_err('[Column %s] %s', self.Name, message)
+            printErr('[Column %s] %s', self.Name, message)
             valid = false
         end
     end
@@ -45,7 +45,7 @@ function Column:validateMappings()
     for key, value in pairs(self.Mappings) do
         if type(key) == 'table' or type(key) == 'function' or type(value) == 'table' or type(value) == 'function' then
             local message = 'Column \'Mappings\' must map one text, number or true/false value to another'
-            print_err('[Column %s] %s', self.Name, message)
+            printErr('[Column %s] %s', self.Name, message)
             return false, message
         end
         local name = type(key) == 'boolean' and tostring(key):upper() or tostring(key)
@@ -59,18 +59,18 @@ function Column:validateThresholds()
     local message = nil
     if #self.Thresholds > 2 then
         message = 'Column \'Thresholds\' may contain either 1 or 2 number values, no more'
-        print_err('[Column %s] %s', self.Name, message)
+        printErr('[Column %s] %s', self.Name, message)
         return false, message
     else
         for thresholdIdx, value in ipairs(self.Thresholds) do
             if type(value) ~= 'number' then
                 message = 'Column \'Thresholds\' values must be numbers in ascending order'
-                print_err('[Column %s] %s', self.Name, message)
+                printErr('[Column %s] %s', self.Name, message)
                 return false, message
             end
             if thresholdIdx == 2 and value < self.Thresholds[1] then
                 message = 'Column \'Thresholds\' values must be numbers in ascending order'
-                print_err('[Column %s] %s', self.Name, message)
+                printErr('[Column %s] %s', self.Name, message)
                 return false, message
             end
         end
@@ -82,16 +82,17 @@ function Column:validate()
     local message = nil
     if not self.Name or type(self.Name) ~= 'string' or string.len(self.Name) == 0 then
         message = 'Columns name is invalid. Name must be a non-empty string.'
-        print_err('[Column %s] %s', self.Name, message)
+        printErr('[Column %s] %s', self.Name, message)
         return false, message
     elseif self.Name == 'Name' then
         -- special case name column
+        self.Properties, self.Mappings, self.Thresholds = nil, nil, nil
         return true, nil
     end
     if self.Type then
         if type(self.Type) ~= 'string' or (self.Type ~= 'button' and self.Type ~= 'property') then
             message = string.format('Column Type must be \'property\' or \'button\'. Type=%s', tostring(self.Type))
-            print_err('[Column %s] %s', self.Name, message)
+            printErr('[Column %s] %s', self.Name, message)
             return false, message
         end
     else
@@ -101,7 +102,7 @@ function Column:validate()
     if self.Type == 'property' then
         if not self.Properties or type(self.Properties) ~= 'table' then
             message = 'Property Columns must have a \'Properties\' table'
-            print_err('[Column %s] %s', self.Name, message)
+            printErr('[Column %s] %s', self.Name, message)
             valid = false
         else
             local ok, failure = self:validateProperties()
@@ -113,7 +114,7 @@ function Column:validate()
         if self.Mappings then
             if type(self.Mappings) ~= 'table' then
                 message = 'Column \'Mappings\' must be a table'
-                print_err('[Column %s] %s', self.Name, message)
+                printErr('[Column %s] %s', self.Name, message)
                 valid = false
             else
                 local ok, failure = self:validateMappings()
@@ -126,7 +127,7 @@ function Column:validate()
         if self.Thresholds then 
             if type(self.Thresholds) ~= 'table' then
                 message = 'Column \'Thresholds\' must be a table'
-                print_err('[Column %s] %s', self.Name, message)
+                printErr('[Column %s] %s', self.Name, message)
                 valid = false
             else
                 local ok, failure = self:validateThresholds()
@@ -138,27 +139,28 @@ function Column:validate()
         end
         if self.Percentage and type(self.Percentage) ~= 'boolean' then
             message = 'Columns \'Percentage\' must be true or false'
-            print_err('[Column %s] %s', self.Name, message)
+            printErr('[Column %s] %s', self.Name, message)
             valid = false
         end
         if self.Ascending and type(self.Ascending) ~= 'boolean' then
             message = 'Columns \'Ascending\' must be true or false'
-            print_err('[Column %s] %s', self.Name, message)
+            printErr('[Column %s] %s', self.Name, message)
             valid = false
         end
         if self.InZone and type(self.InZone) ~= 'boolean' then
             message = 'Column \'InZone\' must be true or false'
-            print_err('[Column %s] %s', self.Name, message)
+            printErr('[Column %s] %s', self.Name, message)
             valid = false
         end
         if not utils.IsColor(self.Color) then
-            if self.Color then print_err('[Column %s] Column \'Color\' must be three numbers, ignoring it', self.Name) end
+            if self.Color then printErr('[Column %s] Column \'Color\' must be three numbers, ignoring it', self.Name) end
             self.Color = nil
         end
     elseif self.Type == 'button' then
+        self.Properties = nil
         if not self.Action or type(self.Action) ~= 'string' then
             message = 'Button Columns must have an \'Action\' property'
-            print_err('[Column %s] %s', self.Name, message)
+            printErr('[Column %s] %s', self.Name, message)
             valid = false
         end
     end

@@ -56,27 +56,27 @@ end
 
 local pattern = nil
 local filedialog = require('utils.ImGuiFileDialog')
-filedialog.is_file_selector_open = function() return true end
-filedialog.draw_file_selector = function(_, filePattern) pattern = filePattern end
+filedialog.isFileSelectorOpen = function() return true end
+filedialog.drawFileSelector = function(_, filePattern) pattern = filePattern end
 clicked = nil
 require('classes.config.configurationpanel')('default'):drawImport()
 assert(('settings.lua'):find(pattern) and not ('settings.lua.bak'):find(pattern) and not ('settingsxlua'):find(pattern), 'Only .lua files must be listed')
 local panelType = require('classes.config.configurationpanel')
-filedialog.is_file_selector_open = function() return false end
-filedialog.get_filename = function() return 'other.lua' end
+filedialog.isFileSelectorOpen = function() return false end
+filedialog.getFilename = function() return 'other.lua' end
 ImGui.BeginTable = function() return true end
 ImGui.GetContentRegionAvail = function() return 300 end
 ImGui.Checkbox = function(_, value) assert(type(value) == 'boolean') return true end
 ImGuiTableFlags, ImGuiTableColumnFlags = enum, enum
 bit32 = { bor = function() return 0 end, }
-print_err = function() end
+printErr = function() end
 for _, contents in ipairs({ { Properties = 'x', Columns = 5, }, { Properties = { A = 'x', [1] = {}, B = { Type = 'Spawn', }, }, Columns = { C = 1, }, }, }) do
     loadfile = function() return function() return contents end end
     local importPanel = panelType('default')
     importPanel:drawImport()
     importPanel:drawImport()
-    assert(importPanel.tmp_settings, 'A malformed import file must not end the script')
-    assert(not importPanel.tmp_settings.Properties.A)
+    assert(importPanel.importedSettings, 'A malformed import file must not end the script')
+    assert(not importPanel.importedSettings.Properties.A)
 end
 
 state.Settings.Properties.hp = { Type = 'Observed', }
@@ -113,6 +113,7 @@ tabInput.Name = 'Second'
 tabInput:draw(400, panel)
 assert(table.concat(state.Settings.Windows.default.Tabs, ',') == 'First,Second', 'A new NetBots tab must be shown in the window')
 state.Settings.Windows.default.Tabs = { 'First', }
+tabInput.EditedName = 'Second'
 tabInput:draw(400, panel)
 tabInput:draw(400, panel)
 assert(table.concat(state.Settings.Windows.default.Tabs, ',') == 'First,Second' and #state.Settings.Tabs == 1, 'Saving a hidden NetBots tab must show it once')

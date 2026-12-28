@@ -2,7 +2,7 @@ local support = require('tests.comms_support')
 local alice = support.newClient('Alice', {}, {})
 alice.comms.tick()
 local errors = {}
-print_err = function(message, ...) table.insert(errors, string.format(message, ...)) end
+printErr = function(message, ...) table.insert(errors, string.format(message, ...)) end
 alice.comms.queueCommand('/sit', 'Dave')
 alice.comms.processCommands()
 assert(#errors == 1 and #alice.commands == 0, 'Without an actor or a fallback plugin a command must report an error')

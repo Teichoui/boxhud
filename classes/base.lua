@@ -19,7 +19,7 @@ local BaseClass = function(base, init)
 
     -- expose a constructor which can be called by <classname>(<args>)
     local metatable = {}
-    metatable.__call = function(class_tbl, ...)
+    metatable.__call = function(classTable, ...)
     local obj = {}
     setmetatable(obj,class)
     if init then

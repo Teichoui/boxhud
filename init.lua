@@ -66,11 +66,10 @@ local terminate = false
 local windowOpen = {}
 local windowDocked = {}
 
--- Stores all live observed toon information that will be displayed
 local adminMode = false
 
 if utils.FileExists(mq.luaDir..'/boxhud.lua') then
-    print_msg('lua/boxhud.lua is from an old version and is not used, you can delete it')
+    printMsg('lua/boxhud.lua is from an old version and is not used, you can delete it')
 end
 
 -- ImGui main function for rendering the UI window
@@ -155,18 +154,18 @@ local function StopScript()
 end
 
 local function ShowVersion()
-    print_msg('Version %s', state.Version)
+    printMsg('Version %s', state.Version)
 end
 
 local function Help()
-    print_msg('Available commands:')
-    print_msg('\ao/boxhud\aw: Toggle the HUD')
-    print_msg('\ao/boxhud help\aw: Display this help')
-    print_msg('\ao/boxhud version\aw: Display the version')
-    print_msg('\ao/boxhud stop\aw: End the script')
-    print_msg('\ao/boxhud admin\aw: Hide the HUD, or show it again')
-    print_msg('\ao/boxhud anon\aw: Toggle class names instead of toon names')
-    print_msg('\ao/boxhud reset [name]\aw: Refresh Actor properties for all toons or one toon')
+    printMsg('Available commands:')
+    printMsg('\ao/boxhud\aw: Toggle the HUD')
+    printMsg('\ao/boxhud help\aw: Display this help')
+    printMsg('\ao/boxhud version\aw: Display the version')
+    printMsg('\ao/boxhud stop\aw: End the script')
+    printMsg('\ao/boxhud admin\aw: Hide the HUD, or show it again')
+    printMsg('\ao/boxhud anon\aw: Toggle class names instead of toon names')
+    printMsg('\ao/boxhud reset [name]\aw: Refresh Actor properties for all toons or one toon')
 end
 
 local function Admin(action, name)
@@ -174,20 +173,21 @@ local function Admin(action, name)
     if action == nil then
         adminMode = not adminMode
         openGUI = not adminMode
-        print_msg('Admin mode is \ay%s', adminMode and 'on, the HUD is hidden' or 'off')
+        printMsg('Admin mode is \ay%s', adminMode and 'on, the HUD is hidden' or 'off')
     elseif action == 'anon' then
         state.Anonymize = not state.Anonymize
-        print_msg('Showing \ay%s', state.Anonymize and 'class names' or 'toon names')
+        printMsg('Showing \ay%s', state.Anonymize and 'class names' or 'toon names')
     elseif action == 'reset' then
         local target = name and name:lower() ~= 'all' and name:lower() or nil
-        if target and not state.Characters[target] then
-            print_err('No toon named \ay%s', name)
+        local character = target and state.Characters[target]
+        if target and not character then
+            printErr('No toon named \ay%s', state.Anonymize and 'UNKNOWN' or name)
         else
             comms.requestRefresh(target)
-            print_msg('Requested fresh Actor properties from \ay%s', target or 'all toons')
+            printMsg('Requested fresh Actor properties from \ay%s', character and character:getDisplayName() or 'all toons')
         end
     else
-        print_err('Unknown command \ay%s', action)
+        printErr('Unknown command \ay%s', action)
         Help()
     end
 end
@@ -226,7 +226,7 @@ end
 
 local function CheckGameState()
     if mq.TLO.MacroQuest.GameState() ~= 'INGAME' then
-        print_err('Not in game, stopping BoxHUD')
+        printErr('Not in game, stopping BoxHUD')
         openGUI = false
         StopScript()
     end
@@ -235,7 +235,7 @@ end
 local function main()
     local folder = debug.getinfo(1, 'S').source:match('([^/\\]+)[/\\]init%.lua$')
     if folder ~= 'boxhud' or not utils.FileExists(mq.luaDir..'/boxhud/init.lua') then
-        print_err('BoxHUD must be in lua/boxhud and started in lower case with \ay/lua run boxhud')
+        printErr('BoxHUD must be in lua/boxhud and started in lower case with \ay/lua run boxhud')
         return
     end
     mq.delay(10000, function()
@@ -244,7 +244,7 @@ local function main()
     end)
     state.MyName = (mq.TLO.Me.Name() or ''):gsub("'s[ _][Cc]orpse%d*$", '')
     if mq.TLO.EverQuest.GameState() ~= 'INGAME' or not state.MyName or state.MyName == '' then
-        print_err('A logged-in character is required')
+        printErr('A logged-in character is required')
         return
     end
     if not settings.LoadSettings(arg) then return end

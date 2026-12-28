@@ -91,7 +91,7 @@ function ColumnInput:fromColumn(column)
 end
 
 function ColumnInput:draw(width, configPanel)
-    ImGui.TextColored(1, 0, 1, 1, "Add New Column")
+    ImGui.TextColored(1, 0, 1, 1, self.EditedName and 'Edit Column: '..self.EditedName or 'Add New Column')
     ImGui.Separator()
     ImGui.Text('Type: ')
     ImGui.SameLine()
@@ -161,7 +161,7 @@ function ColumnInput:draw(width, configPanel)
 
         ImGui.Text('Thresholds: ')
         ImGui.SameLine()
-        helpers.HelpMarker('Optional. Set up to (2) numbers, in increasing order, for column text color thresholds.\nExample: Set Me.PctHPs thresholds to 35, 70 so that values below 35 will be red, between 35-70 will be yellow, and above 70 will be green.')
+        helpers.HelpMarker('Optional. Set up to (2) numbers, in increasing order, for column text color thresholds.\nExample: Set Me.PctHPs thresholds to 35, 70 so that values below 35 will be red, from 35 up to 70 will be yellow, and 70 or higher will be green.')
         for thresholdIdx, _ in ipairs(self.Thresholds) do
             if self.Thresholds[thresholdIdx] ~= nil then
                 ImGui.PushItemWidth(80)
@@ -207,8 +207,16 @@ function ColumnInput:draw(width, configPanel)
         local column = self:toColumn()
         local ok = false
         ok, self.Message = column:validate()
+        if ok and self.Name ~= self.EditedName and state.Settings['Columns'][self.Name] then
+            ok, self.Message = false, 'That name is already used.'
+        end
         if self.Name == 'Name' then
             ok, self.Message = false, 'Name is reserved for the built-in column.'
+        end
+        if self.Type == 1 and #self.Properties == 0 then
+            ok, self.Message = false, 'Add at least one property.'
+        elseif self.Type == 2 and self.Action == '' then
+            ok, self.Message = false, 'Enter an action.'
         end
         local usedClasses = {}
         for _, row in ipairs(self.Type == 1 and self.Properties or {}) do
@@ -258,6 +266,7 @@ function Column:draw(configPanel)
     if self.Name ~= 'Name' then
         if ImGui.SmallButton('Edit##'..self.Name) then
             configPanel.NewColumn = ColumnInput:fromColumn(self)
+            configPanel.NewColumn.EditedName = self.Name
             configPanel:selectItem(nil, 'addnewcolumn')
         end
         ImGui.SameLine()
@@ -267,7 +276,7 @@ function Column:draw(configPanel)
                 settings.SaveSettings()
                 configPanel:clearSelection()
             else
-                print_err('Cannot delete column \ay%s\ar, it is still used by a tab', self.Name)
+                printErr('Cannot delete column \ay%s\ar, it is still used by a tab', self.Name)
             end
         end
     end

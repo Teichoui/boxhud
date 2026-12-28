@@ -16,7 +16,7 @@ local ConfigurationPanel = BaseClass(function(panel, name)
     panel.LeftPaneSize = 200
     panel.BaseLeftPaneSize = 200
     panel.ImportFileName = ''
-    panel.tmp_settings = nil
+    panel.importedSettings = nil
 end)
 
 function ConfigurationPanel:clearSelection()

@@ -5,7 +5,6 @@ local PropertyInput = require 'classes.inputs.propertyinput'
 local helpers = require 'utils.uihelpers'
 local state = require 'state'
 local settings = require 'settings.settings'
-local utils = require 'utils.utils'
 
 function PropertyInput:toProperty()
     local property = Property({})
@@ -42,32 +41,19 @@ function PropertyInput:fromProperty(property)
 end
 
 function PropertyInput:updateWarning()
-    if not self.showsavewarning then return end
+    if not self.showSaveWarning or self.warningName == self.Name and self.warningType == self.Type then return end
     local propertyName = self.Name
     local propertyType = self.Type
     local warningText = nil
     if propertyType == 1 then
-        local current = mq.TLO
-        local parent = nil
-        for _, segment in ipairs(utils.Split((propertyName:gsub('%b[]', '[]')), '.')) do
-            local member = segment:gsub('%[.*', '')
-            current = current[member]
-            if not current then
-                if parent then
-                    warningText = string.format('"%s" TLO Member "%s" doesn\'t look familiar', parent, member)
-                else
-                    warningText = string.format('TLO "%s" doesn\'t look familiar.', member)
-                end
-                break
-            end
-            if segment:find('[', 1, true) then break end
-            parent = member
+        if mq.parse('${' .. propertyName .. '}') == 'NULL' then
+            warningText = string.format('"%s" has no value on this toon right now, check the spelling', propertyName)
         end
-        if not warningText and ('.' .. propertyName:gsub('%[.*', '') .. '.'):find('..', 1, true) then
+        if ('.' .. propertyName:gsub('%[.*', '') .. '.'):find('..', 1, true) then
             warningText = string.format('"%s" has an empty part between dots', propertyName)
         end
     elseif propertyType == 2 then
-        if not mq.TLO['NetBots'] or not mq.TLO['NetBots'][propertyName] then
+        if state.PeerSource == 'netbots' and not (mq.TLO['NetBots'] and mq.TLO['NetBots'][propertyName]) then
             warningText = string.format('"NetBots" TLO Member "%s" doesn\'t look familiar.', propertyName)
         end
     elseif propertyType == 3 then
@@ -81,7 +67,7 @@ function PropertyInput:updateWarning()
 end
 
 function PropertyInput:draw(width, configPanel)
-    ImGui.TextColored(1, 0, 1, 1, "Add New Property")
+    ImGui.TextColored(1, 0, 1, 1, self.EditedName and 'Edit Property: '..self.EditedName or 'Add New Property')
     ImGui.Separator()
     ImGui.Text('Type: ')
     ImGui.SameLine()
@@ -107,18 +93,18 @@ function PropertyInput:draw(width, configPanel)
         self.FromIDProperty = helpers.DrawLabelAndTextInput('FromIDProperty: ', '##newpropfromid', self.FromIDProperty, 'Optional. The name of another property to use as the ID in the Spawn search. The property MUST return a Spawn ID.')
     end
     ImGui.Separator()
-    if self.savewarningname ~= self.Name or self.saveWarningType ~= self.Type then
-        self.showsavewarning = false
-        self.savewarningname = ''
+    if self.saveWarningName ~= self.Name or self.saveWarningType ~= self.Type then
+        self.showSaveWarning = false
+        self.saveWarningName = ''
         self.saveWarningType = nil
         self.warningName = nil
         self.warningType = nil
         self.warningText = nil
     end
-    if not self.showsavewarning then
+    if not self.showSaveWarning then
         if ImGui.Button('Save##newprop'..configPanel.Name) then
-            self.showsavewarning = true
-            self.savewarningname = self.Name
+            self.showSaveWarning = true
+            self.saveWarningName = self.Name
             self.saveWarningType = self.Type
         end
     else
@@ -128,6 +114,9 @@ function PropertyInput:draw(width, configPanel)
             local property = self:toProperty()
             local ok = false
             ok, self.Message = property:validate()
+            if ok and self.Name ~= self.EditedName and state.Settings['Properties'][self.Name] then
+                ok, self.Message = false, 'That name is already used.'
+            end
             if ok then
                 state.Settings['Properties'][self.Name] = property
                 settings.SaveSettings()
@@ -135,8 +124,8 @@ function PropertyInput:draw(width, configPanel)
             else
                 self.Valid = false
             end
-            self.showsavewarning = false
-            self.savewarningname = ''
+            self.showSaveWarning = false
+            self.saveWarningName = ''
             self.saveWarningType = nil
         end
         ImGui.EndDisabled()
@@ -188,6 +177,13 @@ function Property:references(draw)
             end
         end
     end
+    local nameColumn = state.Settings['Columns']['Name']
+    if nameColumn and nameColumn.IncludeLevel and (self.Name == 'Me.Level' or self.Name == 'Level') then
+        refFound = true
+        if draw then
+            helpers.DrawReferenceText('Display Settings: ', 'Name includes Level', nil, nil)
+        end
+    end
     return refFound
 end
 
@@ -197,6 +193,7 @@ function Property:draw(configPanel)
     if self.Name ~= 'Me.Class.ShortName' then
         if ImGui.SmallButton('Edit##'..self.Name) then
             configPanel.NewProperty = PropertyInput:fromProperty(self)
+            configPanel.NewProperty.EditedName = self.Name
             configPanel:selectItem(nil, 'addnewproperty')
         end
         ImGui.SameLine()
@@ -206,7 +203,7 @@ function Property:draw(configPanel)
                 settings.SaveSettings()
                 configPanel:clearSelection()
             else
-                print_err('Cannot delete property \ay%s\ar, it is still used by a column or property', self.Name)
+                printErr('Cannot delete property \ay%s\ar, it is still in use', self.Name)
             end
         end
     end

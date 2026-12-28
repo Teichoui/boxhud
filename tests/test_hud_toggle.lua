@@ -81,6 +81,14 @@ mq.delay = function(_, condition)
     assert(printedText('/boxhud reset [name]'))
     binds['/boxhud']('reset', 'nobody')
     assert(printedText('No toon named'))
+    state.Characters.bob = { getDisplayName = function() return state.Anonymize and 'WAR' or 'Bob' end, }
+    binds['/boxhud']('reset', 'bob')
+    assert(printedText('Bob'))
+    state.Anonymize, printed = true, {}
+    binds['/boxhud']('reset', 'bob')
+    binds['/boxhud']('reset', 'Stranger')
+    assert(printedText('WAR') and not printedText('bob') and not printedText('Stranger'), 'Anonymous mode must hide names in reset messages')
+    state.Anonymize, state.Characters.bob = false, nil
     binds['/boxhud']('bogus')
     assert(printedText('Unknown command') and visible(), 'An unknown command must not change the HUD')
     binds['/boxhud']('stop')

@@ -237,7 +237,7 @@ function comms.tick()
     if not serverConfirmed then
         probe()
         if probeWarningAt and now >= probeWarningAt then
-            print_err('No reply from the Actors post office yet, other toons may not appear. Check that the MacroQuest launcher is running.')
+            printErr('No reply from the Actors post office yet, other toons may not appear. Check that the MacroQuest launcher is running.')
             probeWarningAt = nil
         end
     end
@@ -358,20 +358,20 @@ local function sendCommand(target, command, generation, queuedAt)
         if toon.ActorGeneration <= generation then
             mailbox:send(address(target), {protocol = 2, kind = 'command', session = mySession, recipientSession = toon.ActorSession, command = command}, function(status)
                 if status == 2 then
-                    print_err('\ay%s\ar does not accept commands from other toons', shownName)
-                elseif status ~= 0 then print_err('Command to \ay%s\ar was not delivered (status %d)', shownName, status) end
+                    printErr('\ay%s\ar does not accept commands from other toons', shownName)
+                elseif status ~= 0 then printErr('Command to \ay%s\ar was not delivered (status %d)', shownName, status) end
             end)
         else
-            print_err('BoxHUD restarted on \ay%s\ar before the command was sent', shownName)
+            printErr('BoxHUD restarted on \ay%s\ar before the command was sent', shownName)
         end
     elseif subscriptions[name] and mq.gettime() - subscriptions[name].updated <= state.StaleDataTimeout * 1000 or endedAt and endedAt >= queuedAt then
-        print_err('BoxHUD stopped responding on \ay%s\ar before the command was sent', shownName)
+        printErr('BoxHUD stopped responding on \ay%s\ar before the command was sent', shownName)
     elseif mq.TLO.Plugin('mq2dannet').IsLoaded() then
         mq.cmdf('/noparse /dex %s %s', target, command)
     elseif mq.TLO.Plugin('mq2eqbc').IsLoaded() then
         mq.cmdf('/noparse /bct %s %s', target, (command:gsub('^/*', '//', 1)))
     else
-        print_err('\ay%s\ar is not running BoxHUD, and MQ2DanNet and MQ2EQBC are not loaded', shownName)
+        printErr('\ay%s\ar is not running BoxHUD, and MQ2DanNet and MQ2EQBC are not loaded', shownName)
     end
 end
 

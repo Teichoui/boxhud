@@ -11,10 +11,10 @@ assert(#alice.comms.getToons('all') == 2, 'The all window must retain characters
 bob.instance = 0
 bob.zone = 11
 bob.comms.tick()
-assert(#alice.comms.getToons('zone') == 1, 'A zoned peer must leave the zone window')
+assert(#alice.comms.getToons('zone') == 1, 'A zoned toon must leave the zone window')
 assert(#alice.comms.getToons('group') == 2, 'Group membership must not depend on the zone')
 alice.groupMembers = {}
-assert(#alice.comms.getToons('group') == 1, 'Leaving the group must remove a peer from the group window')
+assert(#alice.comms.getToons('group') == 1, 'Leaving the group must remove a toon from the group window')
 local previousMessageCount = #support.messages
 alice.comms.requestRefresh()
 alice.comms.tick()
