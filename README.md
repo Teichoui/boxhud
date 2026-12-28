@@ -39,7 +39,7 @@ To start it by itself, add that line to the MQ `ingame.cfg` file, or to the `ser
 | `/boxhud version` | Show the running version |
 | `/boxhud stop` | End the script and remove this toon from the other HUDs right away |
 | `/boxhud admin` | Hide the HUD, or show it again |
-| `/boxhud anon` | Toggle class names instead of toon names in the Name column |
+| `/boxhud anon` | Toggle class names instead of toon names, including when another column shows the name of a toon running BoxHUD |
 | `/boxhud reset [name]` | Ask all toons, or one toon, for a full update |
 
 Hiding the HUD does not stop BoxHUD, and the toon keeps sharing its data. After `/lua stop boxhud` a toon stays on the other HUDs until `StaleDataTimeout`, so use `/boxhud stop` instead.
@@ -59,19 +59,27 @@ General tab:
 - Target: name of the target. Only for toons in the same zone
 - Spell/Disc: name of the spell being cast. Melee and hybrid classes show their running disc while they have one
 
+![General tab with an added Group column](images/example-general-tab.png)
+
 Macros tab:
 - Macro: name of the running macro
 - Paused: shows PAUSED while the macro is paused
 - Pause button: sends `/mqp` to the toon
 - End button: sends `/end` to the toon
 
+![Macros tab](images/example-macros-tab.png)
+
 XP tab:
 - Exp%: current level experience
 - AA Unspent: number of unspent AAs
 
+![XP tab](images/example-xp-tab.png)
+
 The toon names are buttons:
 - Left click brings that toon's game window to the front with `/foreground`
 - Right click opens a menu to target, navigate, invite, refresh or send a command to that toon
+
+![Right click menu](images/example-popup.png)
 
 Right click a column header to hide columns or size them to fit:
 
@@ -198,6 +206,8 @@ Each column lists the property or properties which it uses to populate its data.
 More details on each setting can be found in the provided `boxhud-settings.lua`.
 Note that the `Name` column is treated as a special case.
 
+![Adding a column in the Configuration tab](images/example-add-column.png)
+
 ### Button Columns
 Each button column specifies the command to run on click, for example:
 
@@ -223,6 +233,8 @@ Each tab includes a name and list of columns to be included in that tab, for exa
         }
     },
 ```
+
+![Adding a tab in the Configuration tab](images/example-add-tab.png)
 
 ## Windows
 Windows include a name and a list of tabs to be shown on the window.
