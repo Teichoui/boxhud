@@ -19,7 +19,10 @@ MQ finds other computers on the same LAN by itself. If they do not connect, set 
 
 # Installation
 
-Put the `boxhud` folder in the `lua` folder of your MQ directory. Keep the folder name `boxhud`, in lower case.
+The main way to install and update scripts from RedGuides is [redfetch](https://www.redguides.com/community/resources/redfetch.3177/). Click `watch` on the BoxHUD page on RedGuides, then click `Easy Update` in redfetch.
+
+To install it by hand, put the `boxhud` folder in the `lua` folder of your MQ directory. Keep the folder name `boxhud`, in lower case.
+
 On first start you are asked to download `lfs.dll` from the MQ luarocks server if it is not already there.
 
 # Usage
