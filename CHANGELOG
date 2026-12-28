@@ -18,6 +18,7 @@
 - A white column color is saved, and columns with a blank or repeated class are not saved
 - Deleted properties stop affecting toons right away, and names no longer flicker between invisibility colors
 - Target, Nav To and Come To Me are greyed out for toons in another zone
+- /boxhud anon also hides the names of your BoxHUD toons in other columns and in command messages, and always hides the group leader
 - RefreshInterval is kept between 50 and 5000 milliseconds
 - Print an error when the settings file cannot be written
 - BoxHUD no longer deletes an old lua/boxhud.lua. It prints a message instead

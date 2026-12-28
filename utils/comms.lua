@@ -352,25 +352,26 @@ end
 local function sendCommand(target, command, generation, queuedAt)
     local name = target:lower()
     local toon = state.Characters[name]
+    local shownName = state.Anonymize and (toon and toon:getDisplayName() or 'UNKNOWN') or target
     local endedAt = toon and toon.ActorSession and toon.ActorUpdated + state.StaleDataTimeout * 1000 or sessionEnded[name]
     if myServer and toon and activeSession(name, toon.ActorSession) then
         if toon.ActorGeneration <= generation then
             mailbox:send(address(target), {protocol = 2, kind = 'command', session = mySession, recipientSession = toon.ActorSession, command = command}, function(status)
                 if status == 2 then
-                    print_err('\ay%s\ar does not accept commands from other toons', target)
-                elseif status ~= 0 then print_err('Command to \ay%s\ar was not delivered (status %d)', target, status) end
+                    print_err('\ay%s\ar does not accept commands from other toons', shownName)
+                elseif status ~= 0 then print_err('Command to \ay%s\ar was not delivered (status %d)', shownName, status) end
             end)
         else
-            print_err('BoxHUD restarted on \ay%s\ar before the command was sent', target)
+            print_err('BoxHUD restarted on \ay%s\ar before the command was sent', shownName)
         end
     elseif subscriptions[name] and mq.gettime() - subscriptions[name].updated <= state.StaleDataTimeout * 1000 or endedAt and endedAt >= queuedAt then
-        print_err('BoxHUD stopped responding on \ay%s\ar before the command was sent', target)
+        print_err('BoxHUD stopped responding on \ay%s\ar before the command was sent', shownName)
     elseif mq.TLO.Plugin('mq2dannet').IsLoaded() then
         mq.cmdf('/noparse /dex %s %s', target, command)
     elseif mq.TLO.Plugin('mq2eqbc').IsLoaded() then
         mq.cmdf('/noparse /bct %s %s', target, (command:gsub('^/*', '//', 1)))
     else
-        print_err('\ay%s\ar is not running BoxHUD, and MQ2DanNet and MQ2EQBC are not loaded', target)
+        print_err('\ay%s\ar is not running BoxHUD, and MQ2DanNet and MQ2EQBC are not loaded', shownName)
     end
 end
 

@@ -121,11 +121,8 @@ end
 
 function Character:getDisplayName()
     if state.Anonymize then
-        if self.ClassName then
-            return string.upper(self.ClassName)
-        else
-            return 'UNKNOWN'
-        end
+        local className = self.ClassName or self.ActorValues and self.ActorValues[state.ClassVar]
+        return className and className ~= '' and tostring(className):upper() or 'UNKNOWN'
     else
         return utils.TitleCase(self.Name)
     end
@@ -225,6 +222,17 @@ function Character:getColumnValue(column)
     return value
 end
 
+local function anonymizeValue(value, column)
+    local name, suffix = value:match('^(%a+)(.*)$')
+    if not name or (suffix ~= '' and not suffix:find("^['`]s ")) then return value end
+    local character = state.Characters[name:lower()]
+    if character then return character:getDisplayName()..suffix end
+    for _, propName in pairs(column.Properties) do
+        if tostring(propName):find('^Group%.Leader') then return 'UNKNOWN' end
+    end
+    return value
+end
+
 function Character:drawColumnProperty(column)
     if not column.InZone or self.Properties.BotInZone then
         local value = self:getColumnValue(column)
@@ -233,7 +241,9 @@ function Character:drawColumnProperty(column)
             if column.Mappings then
                 value = column.Mappings[type(value) == 'boolean' and tostring(value):upper() or tostring(value)] or value
             end
-            SetText(tostring(value), thresholds, column.Ascending, column.Percentage, column.Color, column.Prettify)
+            value = tostring(value)
+            if state.Anonymize then value = anonymizeValue(value, column) end
+            SetText(value, thresholds, column.Ascending, column.Percentage, column.Color, column.Prettify)
         end
     end
 end

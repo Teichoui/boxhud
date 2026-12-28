@@ -12,7 +12,7 @@ local state = {
     -- Table of runtime window data such as toon group and list of toons
     WindowStates = {},
 
-    -- Whether to anonymize data in the Name column
+    -- Whether to show class names instead of toon names
     Anonymize = false,
     -- Commands queued for execution in the main loop
     CommandQueue = {},

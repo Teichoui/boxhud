@@ -21,7 +21,7 @@ Usage:  /lua run boxhud [settings.lua]
         /boxhud version      - display the running version
         /boxhud stop         - end the script
         /boxhud admin        - hide the HUD, or show it again
-        /boxhud anon         - toggle showing names or class names in the Name column
+        /boxhud anon         - toggle showing toon names or class names
         /boxhud reset [name] - request fresh Actor properties from all toons or one toon
 
 The older /bhhelp, /bhversion, /boxhudend and /bhadmin commands still work.
@@ -177,7 +177,7 @@ local function Admin(action, name)
         print_msg('Admin mode is \ay%s', adminMode and 'on, the HUD is hidden' or 'off')
     elseif action == 'anon' then
         state.Anonymize = not state.Anonymize
-        print_msg('Showing \ay%s\at in the Name column', state.Anonymize and 'class names' or 'toon names')
+        print_msg('Showing \ay%s', state.Anonymize and 'class names' or 'toon names')
     elseif action == 'reset' then
         local target = name and name:lower() ~= 'all' and name:lower() or nil
         if target and not state.Characters[target] then
