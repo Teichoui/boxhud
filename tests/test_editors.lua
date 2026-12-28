@@ -55,7 +55,7 @@ for _, case in ipairs({ { { ['Me.Level'] = '125', }, 'Alice (125)##alice', }, { 
 end
 
 local pattern = nil
-local filedialog = require('utils.imguifiledialog')
+local filedialog = require('utils.ImGuiFileDialog')
 filedialog.is_file_selector_open = function() return true end
 filedialog.draw_file_selector = function(_, filePattern) pattern = filePattern end
 clicked = nil

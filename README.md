@@ -48,8 +48,6 @@ The older `/bhhelp`, `/bhversion`, `/boxhudend` and `/bhadmin` commands still wo
 
 # Overview
 
-BoxHUD is an alternative to a similar [MQ2NetBots/MQ2HUD based HUD](https://github.com/Teichoui/boxhud/blob/master/MQ2HUD/README.md).
-
 The default settings include these columns.
 
 General tab:
