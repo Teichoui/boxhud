@@ -21,9 +21,11 @@ character:drawColumnProperty({ Properties = { all = 'Levitating', }, })
 assert(table.concat(shown, ',') == 'true,false', 'True and false must be drawn, NULL and missing values must not')
 shown = {}
 for _, mappings in ipairs({ { TRUE = 'UP', FALSE = '', }, { [true] = 'UP', [false] = '', }, }) do
+    local column = require('classes.config.column')({ Name = 'Levitating', Mappings = mappings, })
+    assert(column:validateMappings())
     for _, value in ipairs({ true, false, 'TRUE', }) do
         character.Properties = { Levitating = value, }
-        character:drawColumnProperty({ Properties = { all = 'Levitating', }, Mappings = mappings, })
+        character:drawColumnProperty({ Properties = { all = 'Levitating', }, Mappings = column.Mappings, })
     end
 end
-assert(table.concat(shown, ',') == 'UP,,UP,UP,,TRUE', 'Mappings must apply to true and false')
+assert(table.concat(shown, ',') == 'UP,,UP,UP,,UP', 'Mappings must apply to true and false however the key is written')

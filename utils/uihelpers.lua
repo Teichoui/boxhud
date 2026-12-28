@@ -15,7 +15,7 @@ uihelpers.DrawLabelAndTextInput = function(textLabel, inputLabel, resultVar, hel
     ImGui.Text(textLabel)
     ImGui.SameLine()
     uihelpers.HelpMarker(helpText)
-    resultVar,_ = ImGui.InputText(inputLabel, resultVar, ImGuiInputTextFlags.EnterReturnsTrue)
+    resultVar = ImGui.InputText(inputLabel, resultVar, ImGuiInputTextFlags.EnterReturnsTrue)
     return resultVar
 end
 
@@ -27,15 +27,10 @@ end
 
 uihelpers.DrawComboBox = function(label, resultvar, options, bykey)
     if ImGui.BeginCombo(label, resultvar) then
-        for i,j in pairs(options) do
-            if bykey then
-                if ImGui.Selectable(i, i == resultvar) then
-                    resultvar = i
-                end
-            else
-                if ImGui.Selectable(j, j == resultvar) then
-                    resultvar = j
-                end
+        for key, value in pairs(options) do
+            local option = bykey and key or value
+            if ImGui.Selectable(option, option == resultvar) then
+                resultvar = option
             end
         end
         ImGui.EndCombo()
@@ -44,7 +39,7 @@ uihelpers.DrawComboBox = function(label, resultvar, options, bykey)
 end
 
 uihelpers.DrawCheckBox = function(labelText, idText, resultVar, helpText)
-    resultVar,_ = ImGui.Checkbox(idText, resultVar)
+    resultVar = ImGui.Checkbox(idText, resultVar)
     ImGui.SameLine()
     ImGui.Text(labelText)
     ImGui.SameLine()

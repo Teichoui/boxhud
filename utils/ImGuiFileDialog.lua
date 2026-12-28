@@ -10,6 +10,7 @@ local shouldDrawGUI = true
 local selected = ''
 local internal_selected = ''
 local submitted = false
+local needsScan = true
 
 local sorted_items = {}
 
@@ -73,12 +74,13 @@ ImGuiFileDialog.draw_file_selector = function(path, pattern)
             openGUI = false
             selected = internal_selected
         end
-        local rescanned = #sorted_items == 0
+        local rescanned = needsScan
         if rescanned then
+            needsScan = false
+            sorted_items = {}
             for file in lfs.dir(path) do
                 if file ~= '.' and file ~= '..' and file:find(pattern) then
-                    local f = path..'/'..file
-                    local attr = lfs.attributes(f)
+                    local attr = lfs.attributes(path..'/'..file)
                     if attr then
                         table.insert(sorted_items, {name=file,size=attr.size,date=attr.modification})
                     end
@@ -145,7 +147,7 @@ end
 ImGuiFileDialog.set_file_selector_open = function(open)
     openGUI = open
     -- rescan the folder each time the dialog is opened
-    if open then sorted_items = {} end
+    if open then needsScan = true end
     internal_selected = selected
 end
 

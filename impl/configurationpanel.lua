@@ -220,14 +220,11 @@ function ConfigurationPanel:drawLeftPaneWindow()
     ImGui.EndChild()
 end
 
-local function DrawThemeComboBox(label, resultVar, options, bykey, helpText)
-    -- ImGui.SetCursorPosX(posX or ImGui.GetCursorPosX())
-    -- ImGui.SetCursorPosY((posY or ImGui.GetCursorPosY()) + 5)
-    -- if width then ImGui.SetNextItemWidth(width) end
+local function DrawThemeComboBox(label, resultVar, options, helpText)
     if ImGui.BeginCombo(label, resultVar) then
-        for i,j in pairs(options) do
-            if ImGui.Selectable(j.Name, j.Name == resultVar) then
-                resultVar = j.Name
+        for _, themeData in pairs(options) do
+            if ImGui.Selectable(themeData.Name, themeData.Name == resultVar) then
+                resultVar = themeData.Name
             end
         end
         ImGui.EndCombo()
@@ -238,44 +235,49 @@ end
 
 function ConfigurationPanel:drawDisplaySettings()
     local window = state.Settings.Windows[self.Name]
-    if ImGui.Button('Save Window Settings##displaysettings') then
+    if ImGui.Button('Save Settings##displaysettings') then
         settings.SaveSettings()
         self:clearSelection()
     end
     ImGui.Separator()
-    window.OverrideWindowName = helpers.DrawCheckBox('Use global window name: ', '##overridewindowname', window.OverrideWindowName, 'Do not append per character details to ImGui window name, so same window definition is used across characters.')
+    window.OverrideWindowName = helpers.DrawCheckBox('Use global window name: ', '##overridewindowname', window.OverrideWindowName, 'Do not add the toon name to the ImGui window name, so every toon shares one saved window layout.')
     window.Transparency = helpers.DrawCheckBox('Transparent Window: ', '##transparency', window.Transparency, 'Check this box to toggle transparency of the window.')
     window.TitleBar = helpers.DrawCheckBox('Show Title Bar: ', '##titlebar', window.TitleBar, 'Check this box to toggle showing the title bar.')
-    window.SavePos = helpers.DrawCheckBox('Save Window Position in BoxHUD: ', '##savepos', window.SavePos, 'Save the windows position in boxhuds own config file.')
-    window.AutoScaleHeight = helpers.DrawCheckBox('Auto Scale Height: ', '##autoscale', window.AutoScaleHeight, 'Auto scale height to fit characters')
+    window.SavePos = helpers.DrawCheckBox('Save Window Position in BoxHUD: ', '##savepos', window.SavePos, 'Keep the window position in the BoxHUD settings file. It is written when you lock or unlock the window or save any setting.')
+    window.AutoScaleHeight = helpers.DrawCheckBox('Auto Scale Height: ', '##autoscale', window.AutoScaleHeight, 'Auto scale height to fit toons')
     window.RoundedEdges = helpers.DrawCheckBox('Round Edges: ', '##roundedges', window.RoundedEdges, 'Use rounded edges for window style')
+    window.Theme = DrawThemeComboBox('Theme', window.Theme, theme.Theme, 'Select a ThemeZ theme')
+    ImGui.Separator()
+    ImGui.Text('All windows on this toon:')
+    local acceptCommands = helpers.DrawCheckBox('Accept commands from other toons: ', '##acceptcommands', state.Settings.AcceptCommands, 'Let your other toons run commands on this toon with BoxHUD buttons and Send Command. Saved as soon as you change it.')
+    if acceptCommands ~= state.Settings.AcceptCommands then
+        state.Settings.AcceptCommands = acceptCommands
+        settings.SaveSettings()
+    end
     local nameColumn = state.Settings.Columns.Name
     nameColumn['IncludeLevel'] = helpers.DrawCheckBox('Name includes Level: ', '##namewithlevel', nameColumn['IncludeLevel'], 'Check this box to toggle showing name and level together in the Name column.')
-    window.Theme = DrawThemeComboBox('Theme', window.Theme, theme.Theme, false, 'Select a ThemeZ theme')
-    theme.LoadTheme = window.Theme
-    ImGui.Separator()
     ImGui.Text('Column Text Colors:')
     local colors = state.Settings.Colors
     colors['Default'] = helpers.DrawColorEditor("Default Color", colors['Default'])
     ImGui.SameLine()
     ImGui.SetCursorPosX(175)
-    colors['InZone'] = helpers.DrawColorEditor("Character names in zone", colors['InZone'])
+    colors['InZone'] = helpers.DrawColorEditor("Toon names in zone", colors['InZone'])
     colors['Low'] = helpers.DrawColorEditor("Below Threshold", colors['Low'])
     ImGui.SameLine()
     ImGui.SetCursorPosX(175)
-    colors['Invis'] = helpers.DrawColorEditor("Invis characters in zone", colors['Invis'])
+    colors['Invis'] = helpers.DrawColorEditor("Invis toons in zone", colors['Invis'])
     colors['Medium'] = helpers.DrawColorEditor("Medium Threshold", colors['Medium'])
     ImGui.SameLine()
     ImGui.SetCursorPosX(175)
-    colors['IVU'] = helpers.DrawColorEditor("IVU characters in zone", colors['IVU'])
+    colors['IVU'] = helpers.DrawColorEditor("IVU toons in zone", colors['IVU'])
     colors['High'] = helpers.DrawColorEditor("Above Threshold", colors['High'])
     ImGui.SameLine()
     ImGui.SetCursorPosX(175)
-    colors['DoubleInvis'] = helpers.DrawColorEditor("Double Invis characters in zone", colors['DoubleInvis'])
+    colors['DoubleInvis'] = helpers.DrawColorEditor("Double Invis toons in zone", colors['DoubleInvis'])
     colors['True'] = helpers.DrawColorEditor("True values", colors['True'])
     ImGui.SameLine()
     ImGui.SetCursorPosX(175)
-    colors['NotInZone'] = helpers.DrawColorEditor("Characters not in zone", colors['NotInZone'])
+    colors['NotInZone'] = helpers.DrawColorEditor("Toons not in zone", colors['NotInZone'])
     colors['False'] = helpers.DrawColorEditor("False values", colors['False'])
 end
 
@@ -344,18 +346,15 @@ function ConfigurationPanel:drawImport()
         filedialog:reset_filename()
         self.tmp_settings = nil
     end
+    ImGui.Text('Choosing a file runs it to read its settings. Only choose files you trust.')
     ImGui.Text('Import settings from: ' .. self.ImportFileName)
     if not self.tmp_settings and self.ImportFileName ~= '' then
-        local chunk, err = loadfile(mq.configDir..'/'..self.ImportFileName)
-        local ok, result = false, err
-        if chunk then
-            ok, result = pcall(chunk)
-        end
-        if ok and type(result) == 'table' then
-            self.tmp_settings = result
+        local result, failure = utils.LoadTable(mq.configDir..'/'..self.ImportFileName)
+        if result then
+            self.tmp_settings = {Properties = utils.NamedTables(result.Properties), Columns = utils.NamedTables(result.Columns)}
         else
             -- report once and clear the file name so this is not retried every frame
-            print_err('Unable to import \ay%s\ar: %s', self.ImportFileName, tostring(result or 'file did not return a table'))
+            print_err('Unable to import \ay%s\ar: %s', self.ImportFileName, failure)
             self.ImportFileName = ''
         end
     end
@@ -367,13 +366,12 @@ function ConfigurationPanel:drawImport()
                 ImGui.TableSetupColumn('Property Name', bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 1)
                 ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
                 ImGui.TableHeadersRow()
-                for i,j in pairs(self.tmp_settings['Properties']) do
+                for name, entry in pairs(self.tmp_settings['Properties']) do
                     ImGui.TableNextRow()
                     ImGui.TableNextColumn()
-                    self.tmp_settings['Properties'][i].selected = ImGui.Checkbox('##'..i, self.tmp_settings['Properties'][i].selected or false)
+                    entry.selected = ImGui.Checkbox('##'..name, entry.selected == true)
                     ImGui.TableNextColumn()
-                    ImGui.Text(i)
-                    ImGui.TableNextColumn()
+                    ImGui.Text(name)
                 end
                 ImGui.EndTable()
             end
@@ -384,13 +382,12 @@ function ConfigurationPanel:drawImport()
                 ImGui.TableSetupColumn('Column Name', bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 1)
                 ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
                 ImGui.TableHeadersRow()
-                for i,j in pairs(self.tmp_settings['Columns']) do
+                for name, entry in pairs(self.tmp_settings['Columns']) do
                     ImGui.TableNextRow()
                     ImGui.TableNextColumn()
-                    self.tmp_settings['Columns'][i].selected = ImGui.Checkbox('##'..i, self.tmp_settings['Columns'][i].selected or false)
+                    entry.selected = ImGui.Checkbox('##'..name, entry.selected == true)
                     ImGui.TableNextColumn()
-                    ImGui.Text(i)
-                    ImGui.TableNextColumn()
+                    ImGui.Text(name)
                 end
                 ImGui.EndTable()
             end
@@ -402,6 +399,7 @@ function ConfigurationPanel:drawAbout()
     ImGui.TextColored(1, 0, 1, 1, 'About')
     ImGui.Separator()
     helpers.DrawLabelAndTextValue('Version: ', state.Version)
+    ImGui.Text('Originally written by aquietone. Actors version maintained by Teichou.')
 end
 
 function ConfigurationPanel:drawInfo(width)
@@ -476,7 +474,7 @@ function ConfigurationPanel:drawSplitter(thickness, size0, min_size0)
     ImGui.SetItemAllowOverlap()
 
     if ImGui.IsItemActive() then
-        delta,_ = ImGui.GetMouseDragDelta()
+        delta = ImGui.GetMouseDragDelta()
 
         if delta < min_size0 - size0 then
             delta = min_size0 - size0

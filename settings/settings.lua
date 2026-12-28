@@ -5,16 +5,39 @@ local Window = require 'classes.config.window'
 local utils = require 'utils.utils'
 local state = require 'state'
 local comms = require 'utils.comms'
-local lfs = require 'lfs'
-
-
 
 --- @type Mq
 local mq = require 'mq'
 
-local s = {}
+local settings = {}
 local settings_file = nil
 local FOLDER = 'boxhud'
+
+local function ValidateSections()
+    if type(state.Settings) ~= 'table' then
+        print_err('The settings file did not return a table')
+        return false
+    end
+    local valid = true
+    for _, section in ipairs({'Properties', 'Columns', 'Tabs', 'Windows'}) do
+        local entries = state.Settings[section]
+        if entries and type(entries) ~= 'table' then
+            print_err('%s must be a table', section)
+            valid = false
+        else
+            for name, entry in pairs(entries or {}) do
+                if type(entry) ~= 'table' then
+                    print_err('[%s %s] must be a table', section, tostring(name))
+                    valid = false
+                elseif section ~= 'Tabs' and type(name) ~= 'string' then
+                    print_err('[%s %s] needs a name', section, tostring(name))
+                    valid = false
+                end
+            end
+        end
+    end
+    return valid
+end
 
 local function ValidateOptionalSettings()
     state.Settings.Properties = state.Settings.Properties or {}
@@ -49,23 +72,28 @@ local function ValidateOptionalSettings()
             state.Settings['Windows'][name] = Window(window)
         end
     end
-
     if state.PeerSource == 'actors' then
-        local classPropertyFound = false
-        local levelPropertyFound = false
-        for propName, propSettings in pairs(state.Settings['Properties']) do
-            if (propName == 'Me.Class' or propName == 'Me.Class.ShortName') and propSettings['Type'] == 'Observed' then
-                classPropertyFound = true
-                state.ClassVar = propName
-            elseif propName == 'Me.Level' and propSettings['Type'] == 'Observed' then
-                levelPropertyFound = true
+        for name, window in pairs(state.Settings['Windows']) do
+            if window.PeerGroup ~= 'all' and window.PeerGroup ~= 'zone' and window.PeerGroup ~= 'group' then
+                print_msg('Toon group \ay%s\at for window \ay%s\at is not all, zone or group, using zone', tostring(window.PeerGroup), name)
+                window.PeerGroup = 'zone'
             end
         end
-        if not classPropertyFound then
+    end
+
+    if state.PeerSource == 'actors' then
+        local shortName = state.Settings['Properties']['Me.Class.ShortName']
+        local className = state.Settings['Properties']['Me.Class']
+        if className and className['Type'] == 'Observed' and not (shortName and shortName['Type'] == 'Observed') then
+            state.ClassVar = 'Me.Class'
+        else
             state.ClassVar = 'Me.Class.ShortName'
+        end
+        if state.ClassVar == 'Me.Class.ShortName' and not (shortName and shortName['Type'] == 'Observed') then
             state.Settings['Properties'][state.ClassVar] = { Type='Observed' }
         end
-        if not levelPropertyFound then
+        local levelProperty = state.Settings['Properties']['Me.Level']
+        if not (levelProperty and levelProperty['Type'] == 'Observed') then
             state.Settings['Properties']['Me.Level'] = { Type='Observed' }
         end
     elseif state.PeerSource == 'netbots' then
@@ -96,7 +124,10 @@ local function ValidateOptionalSettings()
         end
     end
     if state.Settings['RefreshInterval'] and type(state.Settings['RefreshInterval']) == 'number' then
-        state.RefreshInterval = state.Settings['RefreshInterval']
+        state.RefreshInterval = math.min(math.max(state.Settings['RefreshInterval'], 50), 5000)
+        if state.RefreshInterval ~= state.Settings['RefreshInterval'] then
+            print_msg('RefreshInterval %s is outside 50 to 5000 milliseconds, using %d', state.Settings['RefreshInterval'], state.RefreshInterval)
+        end
     end
     if state.Settings['StaleDataTimeout'] and type(state.Settings['StaleDataTimeout']) == 'number' then
         state.StaleDataTimeout = state.Settings['StaleDataTimeout']
@@ -105,39 +136,30 @@ local function ValidateOptionalSettings()
             state.StaleDataTimeout = 10
         end
     end
-    if not state.Settings['Colors'] then
-        state.Settings['Colors'] = {}
+    if state.Settings['AcceptCommands'] == nil then state.Settings['AcceptCommands'] = true end
+    if type(state.Settings['AcceptCommands']) ~= 'boolean' then
+        print_err('AcceptCommands must be true or false')
+        return false
     end
-    state.Settings['Colors']['Default'] = state.Settings['Colors']['Default'] or {1,1,1}
-    state.Settings['Colors']['Low'] = state.Settings['Colors']['Low'] or {1,0,0}
-    state.Settings['Colors']['Medium'] = state.Settings['Colors']['Medium'] or {1,1,0}
-    state.Settings['Colors']['High'] = state.Settings['Colors']['High'] or  {0,1,0}
-    state.Settings['Colors']['True'] = state.Settings['Colors']['True'] or {0,1,0}
-    state.Settings['Colors']['False'] = state.Settings['Colors']['False'] or {1,0,0}
-    state.Settings['Colors']['InZone'] = state.Settings['Colors']['InZone'] or {0,1,0}
-    state.Settings['Colors']['Invis'] = state.Settings['Colors']['Invis'] or {0.26, 0.98, 0.98}
-    state.Settings['Colors']['IVU'] = state.Settings['Colors']['IVU'] or {0.95, 0.98, 0.26}
-    state.Settings['Colors']['DoubleInvis'] = state.Settings['Colors']['DoubleInvis'] or {0.68, 0.98, 0.98}
-    state.Settings['Colors']['NotInZone'] = state.Settings['Colors']['NotInZone'] or {1,0,0}
-    state.Settings['Transparency'] = state.Settings['Transparency'] or false
-    state.Settings['TitleBar'] = state.Settings['TitleBar'] or false
+    if type(state.Settings['Colors']) ~= 'table' then state.Settings['Colors'] = {} end
+    for name, color in pairs({Default={1,1,1}, Low={1,0,0}, Medium={1,1,0}, High={0,1,0}, True={0,1,0}, False={1,0,0}, InZone={0,1,0},
+        Invis={0.26,0.98,0.98}, IVU={0.95,0.98,0.26}, DoubleInvis={0.68,0.98,0.98}, NotInZone={1,0,0}}) do
+        if not utils.IsColor(state.Settings['Colors'][name]) then state.Settings['Colors'][name] = color end
+    end
     return true
 end
 
 local function ValidateSettings()
     local valid = true
-    if not ValidateOptionalSettings() then
+    if not ValidateSections() or not ValidateOptionalSettings() then
         print_err('Exiting due to invalid configuration. Review the output above.')
         mq.exit()
-        return
-    end
-    if not state.Settings['Properties'] then
-        state.Settings['Properties'] = {}
+        return false
     end
     for propName,propSettings in pairs(state.Settings['Properties']) do
         local property = Property(propSettings)
         property['Name'] = propName
-        valid,_ = property:validate() and valid
+        valid = property:validate() and valid
         state.Settings['Properties'][propName] = property
     end
     if not state.Settings['Columns'] then
@@ -146,17 +168,11 @@ local function ValidateSettings()
     for columnName,columnSettings in pairs(state.Settings['Columns']) do
         local column = Column(columnSettings)
         column['Name'] = columnName
-        valid,_ = column:validate() and valid
+        valid = column:validate() and valid
         state.Settings['Columns'][columnName] = column
     end
     if not state.Settings['Columns']['Name'] then
-        state.Settings['Columns']['Name'] = {
-            ["Name"] = "Name",
-            ["Type"] = "property",
-			["InZone"] = false,
-			["Percentage"] = false,
-            ["IncludeLevel"] = false,
-        }
+        state.Settings['Columns']['Name'] = Column({Name='Name',Type='property',InZone=false,Percentage=false,IncludeLevel=false})
     else
         state.Settings['Columns']['Name']['IncludeLevel'] = state.Settings['Columns']['Name']['IncludeLevel'] or false
     end
@@ -165,7 +181,7 @@ local function ValidateSettings()
     end
     for idx,tabSettings in pairs(state.Settings['Tabs']) do
         local tab = Tab(tabSettings)
-        valid,_ = tab:validate() and valid
+        valid = tab:validate() and valid
         state.Settings['Tabs'][idx] = tab
     end
     for _, window in pairs(state.Settings.Windows) do
@@ -175,9 +191,16 @@ local function ValidateSettings()
         print_err('Exiting due to invalid configuration. Review the output above.')
         mq.exit()
     end
+    return valid
 end
 
-s.LoadSettings = function(arg)
+local function LoadFile(path)
+    local loaded, failure = utils.LoadTable(path)
+    if not loaded then print_err('Unable to read \ay%s\ar: %s', path, failure) end
+    return loaded
+end
+
+settings.LoadSettings = function(arg)
     local characterFile = string.format('boxhud-settings-%s.lua', state.MyName:lower())
     local server = mq.TLO.EverQuest.Server()
     settings_file = arg[1] or characterFile
@@ -191,7 +214,7 @@ s.LoadSettings = function(arg)
 
     if utils.FileExists(settings_path) then
         print_msg('Loading settings from file: %s', settings_file)
-        state.Settings = assert(loadfile(settings_path))()
+        state.Settings = LoadFile(settings_path)
     elseif not arg[1] and utils.FileExists(characterPath) then
         print_msg('Copying config/%s to config/%s', characterFile, settings_file)
         if not utils.CopyFile(characterPath, settings_path) then
@@ -200,16 +223,16 @@ s.LoadSettings = function(arg)
             settings_path = characterPath
         end
         print_msg('Loading settings from file: %s', settings_file)
-        state.Settings = assert(loadfile(settings_path))()
+        state.Settings = LoadFile(settings_path)
     elseif utils.FileExists(old_settings_path) then
         -- copy old settings to new location in boxhud folder
-        print_msg('Moving lua/%s/settings/%s to config/%s', FOLDER, arg[1] or characterFile, settings_file)
+        print_msg('Copying lua/%s/settings/%s to config/%s', FOLDER, arg[1] or characterFile, settings_file)
         if utils.CopyFile(old_settings_path, settings_path) then
             print_msg('Loading settings from file: %s', settings_file)
-            state.Settings = assert(loadfile(settings_path))()
+            state.Settings = LoadFile(settings_path)
         else
             print_err('Could not write config/%s, loading lua/%s/settings/%s', settings_file, FOLDER, arg[1] or characterFile)
-            state.Settings = assert(loadfile(old_settings_path))()
+            state.Settings = LoadFile(old_settings_path)
         end
     else
         print_msg('Loading default settings from file: boxhud-settings')
@@ -221,13 +244,17 @@ s.LoadSettings = function(arg)
         end
     end
 
-    ValidateSettings()
+    return ValidateSettings()
 end
 
-s.SaveSettings = function()
+settings.SaveSettings = function()
     local settings_path = string.format('%s/%s', mq.configDir, settings_file)
     mq.pickle(settings_path, state.Settings)
     comms.propertiesChanged()
+    if not utils.IsWritable(settings_path) then
+        print_err('Could not write config/%s, changes will be lost when BoxHUD ends', settings_file)
+        return false
+    end
     return true
 end
 
@@ -247,13 +274,12 @@ local function ImportProperty(newProperties, propName, visited)
     end
     local property = Property(propSettings)
     property['Name'] = propName
-    local valid,_ = property:validate()
-    if valid then
+    if property:validate() then
         state.Settings['Properties'][propName] = property
     end
 end
 
-s.ImportSettings = function(new_settings)
+settings.ImportSettings = function(new_settings)
     if new_settings['Properties'] then
         local visited = {}
         for propName in pairs(new_settings['Properties']) do
@@ -266,16 +292,15 @@ s.ImportSettings = function(new_settings)
                 if not state.Settings['Columns'][columnName] then
                     local column = Column(columnSettings)
                     column['Name'] = columnName
-                    local valid,_ = column:validate()
-                    if valid then
+                    if column:validate() then
                         state.Settings['Columns'][columnName] = column
                     end
                 else
-                    print_err('Column \'%s\' already exists. skipping import.', columnName)
+                    print_err('Column \'%s\' already exists, skipping import.', columnName)
                 end
             end
         end
     end
 end
 
-return s
+return settings

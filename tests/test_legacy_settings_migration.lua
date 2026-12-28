@@ -41,6 +41,10 @@ package.preload['lfs'] = function()
 end
 package.preload['utils.utils'] = function()
     return {
+        LoadTable = function(path) return loadfile(path)() end,
+        IsColor = function() return false end,
+        IsWritable = function() return true end,
+        NamedTables = function(values) return values end,
         FileExists = function(path) return files[path] or false end,
         CopyFile = function(source, destination)
             assert(files[source], 'Migration source must exist')

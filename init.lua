@@ -1,5 +1,5 @@
 --[[
-boxhud.lua 3.0.1 -- aquietone
+BoxHUD 3.1.0, originally by aquietone, Actors version maintained by Teichou
 https://www.redguides.com/community/resources/boxhud.2088/
 
 Recreates the traditional MQ2NetBots/MQ2HUD based HUD with an Actors
@@ -16,14 +16,15 @@ settings file.
 A specific settings file to use can also be passed in as an argument to the script.
 
 Usage:  /lua run boxhud [settings.lua]
-        /boxhud    - toggle the UI window
-        /boxhudend - end the script
-        /bhadmin   - toggle admin mode. Only purpose is to hide the UI so it
-                    hides the UI while configuring the HUD.
-        /bhadmin reset [name] - Request fresh Actor properties from all toons or one toon.
-        /bhadmin anon - toggle showing names or class names in the Name column
-        /bhhelp    - Display help output
-        /bhversion - Display the running version
+        /boxhud              - toggle the HUD
+        /boxhud help         - list the commands
+        /boxhud version      - display the running version
+        /boxhud stop         - end the script
+        /boxhud admin        - hide the HUD, or show it again
+        /boxhud anon         - toggle showing toon names or class names
+        /boxhud reset [name] - request fresh Actor properties from all toons or one toon
+
+The older /bhhelp, /bhversion, /boxhudend and /bhadmin commands still work.
 --]]
 --- @type Mq
 local mq = require 'mq'
@@ -69,7 +70,7 @@ local windowDocked = {}
 local adminMode = false
 
 if utils.FileExists(mq.luaDir..'/boxhud.lua') then
-    os.remove(mq.luaDir..'/boxhud.lua')
+    print_msg('lua/boxhud.lua is from an old version and is not used, you can delete it')
 end
 
 -- ImGui main function for rendering the UI window
@@ -94,7 +95,7 @@ local HUDGUI = function()
                 ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, 10)
                 doPopRounding = true
             end
-            if state.WindowStates[window.Name] and state.WindowStates[window.Name].Peers then
+            if state.WindowStates[window.Name] and state.WindowStates[window.Name].Toons then
                 local windowVisibleName = 'Box HUD'
                 if window.Name ~= 'default' then
                     windowVisibleName = window.Name
@@ -115,7 +116,7 @@ local HUDGUI = function()
                     else
                         if window.AutoScaleHeight then
                             local currentSize = ImGui.GetWindowWidth()
-                            local height = math.max(160, 25*(#state.WindowStates[window.Name].Peers or 0)+40)
+                            local height = math.max(160, 25*(#state.WindowStates[window.Name].Toons or 0)+40)
                             ImGui.SetWindowSize(currentSize, height)
                         end
                         window.size = {w=curWidth, h=curHeight}
@@ -133,13 +134,50 @@ local HUDGUI = function()
     end
 end
 
-local Admin = function(action, name)
+local function ToggleHud()
+    -- if any window was closed with its own X, bring them all back first
+    local anyClosed = false
+    for _, open in pairs(windowOpen) do
+        if not open then anyClosed = true end
+    end
+    if anyClosed then
+        for name in pairs(windowOpen) do windowOpen[name] = true end
+        openGUI = true
+    else
+        openGUI = not openGUI
+    end
+    if openGUI then adminMode = false end
+end
+
+local function StopScript()
+    mq.imgui.destroy('BOXHUDUI')
+    terminate = true
+end
+
+local function ShowVersion()
+    print_msg('Version %s', state.Version)
+end
+
+local function Help()
+    print_msg('Available commands:')
+    print_msg('\ao/boxhud\aw: Toggle the HUD')
+    print_msg('\ao/boxhud help\aw: Display this help')
+    print_msg('\ao/boxhud version\aw: Display the version')
+    print_msg('\ao/boxhud stop\aw: End the script')
+    print_msg('\ao/boxhud admin\aw: Hide the HUD, or show it again')
+    print_msg('\ao/boxhud anon\aw: Toggle class names instead of toon names')
+    print_msg('\ao/boxhud reset [name]\aw: Refresh Actor properties for all toons or one toon')
+end
+
+local function Admin(action, name)
+    action = action and action:lower()
     if action == nil then
         adminMode = not adminMode
         openGUI = not adminMode
-        print_msg('Setting \ayadminMode\ax = \ay%s', adminMode)
+        print_msg('Admin mode is \ay%s', adminMode and 'on, the HUD is hidden' or 'off')
     elseif action == 'anon' then
         state.Anonymize = not state.Anonymize
+        print_msg('Showing \ay%s', state.Anonymize and 'class names' or 'toon names')
     elseif action == 'reset' then
         local target = name and name:lower() ~= 'all' and name:lower() or nil
         if target and not state.Characters[target] then
@@ -148,65 +186,58 @@ local Admin = function(action, name)
             comms.requestRefresh(target)
             print_msg('Requested fresh Actor properties from \ay%s', target or 'all toons')
         end
+    else
+        print_err('Unknown command \ay%s', action)
+        Help()
     end
 end
 
-local Help = function()
-    print_msg('Available commands:')
-    print('\ao    /bhhelp\a-w -- Displays this help output')
-    print('\ao    /bhversion\a-w -- Displays the version')
-    print('\ao    /boxhud\a-w -- Toggle the display')
-    print('\ao    /boxhudend\a-w -- End the script')
-    print('\ao    /bhadmin\a-w -- Enable admin mode')
-    print('\ao    /bhadmin anon\a-w -- Enable anon mode')
-    print('\ao    /bhadmin reset [name]\a-w -- Refresh Actor properties for all toons or one toon')
-end
-
-local ShowVersion = function()
-    print_msg('Version %s', state.Version)
+local function Command(action, name, target)
+    action = action and action:lower()
+    if action == nil or action == 'toggle' then
+        ToggleHud()
+    elseif action == 'help' then
+        Help()
+    elseif action == 'version' then
+        ShowVersion()
+    elseif action == 'stop' or action == 'end' then
+        StopScript()
+    elseif action == 'admin' then
+        Admin(name, target)
+    else
+        Admin(action, name)
+    end
 end
 
 local function SetupBindings()
+    mq.bind('/boxhud', Command)
     mq.bind('/bhversion', ShowVersion)
     mq.bind('/bhhelp', Help)
-    mq.bind('/boxhud', function()
-        -- if any window was closed with its own X, bring them all back first
-        local anyClosed = false
-        for _, open in pairs(windowOpen) do
-            if not open then anyClosed = true end
-        end
-        if anyClosed then
-            for name in pairs(windowOpen) do windowOpen[name] = true end
-            openGUI = true
-        else
-            openGUI = not openGUI
-        end
-        if openGUI then adminMode = false end
-    end)
-    mq.bind('/boxhudend', function()
-        mq.imgui.destroy('BOXHUDUI')
-        terminate = true
-    end)
+    mq.bind('/boxhudend', StopScript)
     mq.bind('/bhadmin', Admin)
 end
 
 local function SetupWindowStates()
     for _,window in pairs(state.Settings.Windows) do
         state.WindowStates[window.Name] = WindowState(window.Name, window.PeerGroup or 'zone', ConfigurationPanel(window.Name))
-        state.WindowStates[window.Name]:refreshPeers()
+        state.WindowStates[window.Name]:refreshToons()
     end
 end
 
 local function CheckGameState()
     if mq.TLO.MacroQuest.GameState() ~= 'INGAME' then
-        print_err('\arNot in game, stopping boxhud.\ax')
+        print_err('Not in game, stopping BoxHUD')
         openGUI = false
-        mq.imgui.destroy('BOXHUDUI')
-        terminate = true
+        StopScript()
     end
 end
 
 local function main()
+    local folder = debug.getinfo(1, 'S').source:match('([^/\\]+)[/\\]init%.lua$')
+    if folder ~= 'boxhud' or not utils.FileExists(mq.luaDir..'/boxhud/init.lua') then
+        print_err('BoxHUD must be in lua/boxhud and started in lower case with \ay/lua run boxhud')
+        return
+    end
     mq.delay(10000, function()
         local name = mq.TLO.Me.Name()
         return mq.TLO.EverQuest.GameState() == 'INGAME' and name ~= nil and name ~= ''
@@ -216,7 +247,7 @@ local function main()
         print_err('A logged-in character is required')
         return
     end
-    settings.LoadSettings(arg)
+    if not settings.LoadSettings(arg) then return end
     comms.start()
     comms.tick()
     SetupBindings()
@@ -225,11 +256,18 @@ local function main()
 
     -- Main run loop to populate observed property data of toons
     while not terminate do
+        utils.PluginCheck()
         CheckGameState()
         if terminate then break end
-        utils.PluginCheck()
-        comms.tick()
         comms.processCommands()
+        comms.tick()
+        for _, windowName in ipairs(utils.TableKeys(state.WindowStates)) do
+            if not state.Settings.Windows[windowName] then
+                state.WindowStates[windowName] = nil
+                windowOpen[windowName] = nil
+                windowDocked[windowName] = nil
+            end
+        end
         local currTime = mq.gettime() / 1000
         local updatedCharacters = {}
         for _, windowName in ipairs(utils.TableKeys(state.Settings.Windows)) do
@@ -243,16 +281,16 @@ local function main()
                 if configPanel.SelectedItemType == 'addnewproperty' and configPanel.NewProperty then
                     configPanel.NewProperty:updateWarning()
                 end
-                windowState:refreshPeers()
-                if windowState.Peers then
-                    for _, charName in ipairs(windowState.Peers) do
+                windowState:refreshToons()
+                if windowState.Toons then
+                    for _, charName in ipairs(windowState.Toons) do
                         local char = state.Characters[charName]
                         if char and not updatedCharacters[charName] then
                             char:updateCharacterProperties(currTime)
                             updatedCharacters[charName] = true
                         end
                     end
-                    if windowState.SortByValue then windowState.PeersDirty = true end
+                    if windowState.SortByValue then windowState.ToonsDirty = true end
                 end
             end
         end

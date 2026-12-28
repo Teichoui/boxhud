@@ -32,10 +32,10 @@ add('dan', 'wiz', { cast = 'Bolt', mana = '100', })
 add('eve', 'wiz', nil)
 local window = Window({ Name = 'default', Tabs = {}, })
 local function sorted(column, direction)
-    state.WindowStates.default = { Peers = { 'ann', 'bob', 'cat', 'dan', 'eve', }, }
+    state.WindowStates.default = { Toons = { 'ann', 'bob', 'cat', 'dan', 'eve', }, }
     sortSpecs = { SpecsDirty = true, SpecsCount = 1, Specs = function() return { ColumnUserID = 2, SortDirection = direction, } end, }
     window:drawTableTab({ 'Name', column, }, 'tab')
-    return table.concat(state.WindowStates.default.SortedPeers, ',')
+    return table.concat(state.WindowStates.default.SortedToons, ',')
 end
 assert(sorted('Spell/Disc', 1) == 'eve,cat,dan,bob,ann', 'Class-specific columns must sort by the value each toon shows')
 assert(sorted('Spell/Disc', 2) == 'ann,bob,dan,cat,eve')

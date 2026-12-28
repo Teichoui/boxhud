@@ -4,20 +4,20 @@ The ColumnInput class holds the inputs for creating a new Column
 local BaseClass = require 'classes.base'
 local Input = require 'classes.inputs.input'
 
-local ColumnInput = BaseClass(Input(), function(c)
-    c.Type=1
-    c.Properties={[1]={[1]='',[2]=''}}
-    c.PropertyCount=1
-    c.Mappings={}
-    c.MappingCount=0
-    c.Thresholds={}
-    c.ThresholdCount=0
-    c.Percentage=false
-    c.Ascending=true
-    c.InZone=true
-    c.OwnColor=false
-    c.Prettify=false
-    c.Action=''
+local ColumnInput = BaseClass(Input(), function(input)
+    input.Type=1
+    input.Properties={[1]={[1]='',[2]=''}}
+    input.PropertyCount=1
+    input.Mappings={}
+    input.MappingCount=0
+    input.Thresholds={}
+    input.ThresholdCount=0
+    input.Percentage=false
+    input.Ascending=true
+    input.InZone=true
+    input.OwnColor=false
+    input.Prettify=false
+    input.Action=''
 end)
 
 return ColumnInput

@@ -15,35 +15,30 @@ function PropertyInput:toProperty()
         property['Type'] = 'NetBots'
     elseif self.Type == 3 then
         property['Type'] = 'Spawn'
-    end
-    if self.DependsOnName ~= '' then
-        property['DependsOnName'] = self.DependsOnName
-    end
-    if self.DependsOnValue ~= '' then
-        property['DependsOnValue'] = self.DependsOnValue
-    end
-    property['Inverse'] = self.Inverse
-    if self.FromIDProperty ~= '' then
-        property['FromIDProperty'] = self.FromIDProperty
+        if self.FromIDProperty ~= '' then property['FromIDProperty'] = self.FromIDProperty end
+    else
+        if self.DependsOnName ~= '' then property['DependsOnName'] = self.DependsOnName end
+        if self.DependsOnValue ~= '' then property['DependsOnValue'] = self.DependsOnValue end
+        property['Inverse'] = self.Inverse
     end
     return property
 end
 
 function PropertyInput:fromProperty(property)
-    local o = PropertyInput()
-    o.Name = property.Name
-    o.Inverse = property.Inverse == true
+    local input = PropertyInput()
+    input.Name = property.Name
+    input.Inverse = property.Inverse == true
     if property['Type'] == 'Observed' then
-        o.Type = 1
-        o.DependsOnName = property['DependsOnName'] or ''
-        o.DependsOnValue = property['DependsOnValue'] or ''
+        input.Type = 1
+        input.DependsOnName = property['DependsOnName'] or ''
+        input.DependsOnValue = property['DependsOnValue'] or ''
     elseif property['Type'] == 'Spawn' then
-        o.Type = 3
-        o.FromIDProperty = property['FromIDProperty'] or ''
+        input.Type = 3
+        input.FromIDProperty = property['FromIDProperty'] or ''
     else
-        o.Type = 2
+        input.Type = 2
     end
-    return o
+    return input
 end
 
 function PropertyInput:updateWarning()
@@ -91,11 +86,11 @@ function PropertyInput:draw(width, configPanel)
     ImGui.Text('Type: ')
     ImGui.SameLine()
     helpers.HelpMarker('Read Observed values through Actors, NetBots values through MQ2NetBots, or local Spawn values.')
-    self.Type,_ = ImGui.RadioButton("Observed", self.Type, 1)
+    self.Type = ImGui.RadioButton("Observed", self.Type, 1)
     ImGui.SameLine()
-    self.Type,_ = ImGui.RadioButton("NetBots", self.Type, 2)
+    self.Type = ImGui.RadioButton("NetBots", self.Type, 2)
     ImGui.SameLine()
-    self.Type,_ = ImGui.RadioButton("Spawn", self.Type, 3)
+    self.Type = ImGui.RadioButton("Spawn", self.Type, 3)
     
     self.Name = helpers.DrawLabelAndTextInput('Name(*): ', '##newpropname', self.Name, 'The data member this property should display. Examples:\nObserved: \'Me.PctHPs\'\nNetBots: \'PctHPs\'\nSpawn: \'Distance3D\'\n')
     self.Name = self.Name:gsub('^${','')
@@ -103,10 +98,10 @@ function PropertyInput:draw(width, configPanel)
 
     if self.Type == 1 then
         ImGui.PushTextWrapPos(width-17)
-        ImGui.TextColored(1, 0, 0, 1, 'WARNING: Observed property names are case sensitive and must be valid TLO members on each character that will be observed. They MUST NOT include the brackets around them like ${ }.')
+        ImGui.TextColored(1, 0, 0, 1, 'WARNING: Observed property names are case sensitive and must be valid TLO members on each toon that will be observed. They MUST NOT include the brackets around them like ${ }.')
         ImGui.PopTextWrapPos()
-        self.DependsOnName = helpers.DrawLabelAndTextInput('DependsOnName: ', '##newpropdepname', self.DependsOnName, 'Optional. The name of another property which this property depends on. This property will be ignored for a character if the property it depends on doesn\'t have the desired value.')
-        self.DependsOnValue = helpers.DrawLabelAndTextInput('DependsOnValue: ', '##newpropdepvalue', self.DependsOnValue, 'Optional. The value of another property which this property depends on. This property will be ignored for a character if the property it depends on doesn\'t have the desired value.')
+        self.DependsOnName = helpers.DrawLabelAndTextInput('DependsOnName: ', '##newpropdepname', self.DependsOnName, 'Optional. The name of another property which this property depends on. This property will be ignored for a toon if the property it depends on doesn\'t have the desired value.')
+        self.DependsOnValue = helpers.DrawLabelAndTextInput('DependsOnValue: ', '##newpropdepvalue', self.DependsOnValue, 'Optional. The value of another property which this property depends on. This property will be ignored for a toon if the property it depends on doesn\'t have the desired value.')
         self.Inverse = helpers.DrawCheckBox('Inverse', '##newpropinverse', self.Inverse, 'Optional. Validate that the dependency condition is false instead of true.')
     elseif self.Type == 3 then
         self.FromIDProperty = helpers.DrawLabelAndTextInput('FromIDProperty: ', '##newpropfromid', self.FromIDProperty, 'Optional. The name of another property to use as the ID in the Spawn search. The property MUST return a Spawn ID.')

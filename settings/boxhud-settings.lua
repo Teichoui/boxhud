@@ -1,20 +1,22 @@
 --[[
 Settings file for boxhud.lua script.
 
-- PeerSource:           The source to retrieve peers from. Either:
+- PeerSource:           Where to find other toons. Either:
                           - actors
                           - netbots
 
-- DanNetPeerGroup:      Legacy default Actor peer group. Options:
-  PeerGroup(deprecated)   - all: All BoxHUD peers on this server
+- DanNetPeerGroup:      Toon group for the default window when the file has no Windows. Options:
+                          - all: All BoxHUD toons on this server
                           - zone: The current zone and instance
                           - group: Current group members, including yourself
                         
-- RefreshInterval:      Interval to poll observed data (separate from ImGui refresh rate)
+- RefreshInterval:      Milliseconds between readings, from 50 to 5000 (separate from ImGui refresh rate)
 
 - StaleDataTimeout:     Number of seconds before removing stale observed data.
-                        This applies to toons which have left the peer group (zoned, logged, etc.)
+                        This applies to toons which have stopped sending data (camped, crashed, etc.)
                         Minimum 10, twice the 5 second full snapshot interval; smaller values are raised to 10.
+
+- AcceptCommands:       Set to false to refuse commands from other toons. Defaults to true.
 
 - Tabs:                 Describe the input to each tab to be displayed. 
                         Properties:
@@ -49,7 +51,20 @@ Settings file for boxhud.lua script.
                           - Ascending: (boolean)  Set to true if higher value is better (green)
                                                   For example, PctHPs Ascending=true so 100% hp is green
                           - InZone: (boolean)     Only use this property when BotInZone == true
+                          - Prettify: (boolean)   Show 1,000 instead of 1000
+                          - Color: (table)        Red, green and blue from 0 to 1, such as {1,0.5,0}. Used for
+                                                  every value instead of the threshold and true/false colors.
+                                                  Set OwnColor=true as well so the editor keeps it
+                          - IncludeLevel: (boolean) Name column only. Show the level after the name
                           - Action: (string)      The command to execute if the column type is button
+
+- Windows:              Describe each HUD window, keyed by window name. A default window with every
+                        tab is added when there are none. Properties:
+                          - PeerGroup: (string)   all, zone or group
+                          - Tabs: (table)         Names of the tabs to show in the window
+
+- Colors:               Text colors, each as red, green and blue from 0 to 1. Easiest to change in
+                        Configuration > Display Settings
 
 - Properties:           Describe the data to read, keyed by property name.
                         Properties:
@@ -59,11 +74,11 @@ Settings file for boxhud.lua script.
                                                     - NetBots: read from MQ2NetBots
                           Observed properties also accept:
                           - DependsOnName: (string)  Name of observed property used to check whether this
-                                                     observer should be added
+                                                     property should be read
                           - DependsOnValue: (string) Acceptable values of the depended upon property
-                                                     for this observer to be added. A comma separated
+                                                     for this property to be read. A comma separated
                                                      list, matched as plain text and ignoring case
-                          - Inverse: (boolean)       Set to true to add the observer only when the depended
+                          - Inverse: (boolean)       Set to true to read the property only when the depended
                                                      upon property is NOT one of the DependsOnValue values
 
                           Spawn properties also accept:
@@ -78,6 +93,8 @@ return {
     RefreshInterval = 250,
 
     StaleDataTimeout = 30,
+
+    AcceptCommands = true,
     -- Columns available to the tabs below
     Columns = {
         ['Name'] = { 

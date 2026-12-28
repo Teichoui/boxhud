@@ -61,3 +61,62 @@ filedialog.draw_file_selector = function(_, filePattern) pattern = filePattern e
 clicked = nil
 require('classes.config.configurationpanel')('default'):drawImport()
 assert(('settings.lua'):find(pattern) and not ('settings.lua.bak'):find(pattern) and not ('settingsxlua'):find(pattern), 'Only .lua files must be listed')
+local panelType = require('classes.config.configurationpanel')
+filedialog.is_file_selector_open = function() return false end
+filedialog.get_filename = function() return 'other.lua' end
+ImGui.BeginTable = function() return true end
+ImGui.GetContentRegionAvail = function() return 300 end
+ImGui.Checkbox = function(_, value) assert(type(value) == 'boolean') return true end
+ImGuiTableFlags, ImGuiTableColumnFlags = enum, enum
+bit32 = { bor = function() return 0 end, }
+print_err = function() end
+for _, contents in ipairs({ { Properties = 'x', Columns = 5, }, { Properties = { A = 'x', [1] = {}, B = { Type = 'Spawn', }, }, Columns = { C = 1, }, }, }) do
+    loadfile = function() return function() return contents end end
+    local importPanel = panelType('default')
+    importPanel:drawImport()
+    importPanel:drawImport()
+    assert(importPanel.tmp_settings, 'A malformed import file must not end the script')
+    assert(not importPanel.tmp_settings.Properties.A)
+end
+
+state.Settings.Properties.hp = { Type = 'Observed', }
+clicked = 'Save##newcolumndefault'
+local columnInput = require('classes.inputs.columninput')()
+columnInput.Name = 'Health'
+helpers.DrawColorEditor = function(_, value) return value end
+columnInput.OwnColor = true
+columnInput.Properties = { { 'war', 'hp', }, { 'war', 'hp', }, }
+columnInput:draw(400, panel)
+assert(not state.Settings.Columns.Health, 'Duplicate classes must not be saved')
+columnInput.Properties = { { '', 'hp', }, }
+columnInput:draw(400, panel)
+assert(not state.Settings.Columns.Health, 'A blank class must not be saved')
+columnInput.Properties = { { 'all', 'hp', }, }
+columnInput:draw(400, panel)
+assert(state.Settings.Columns.Health.Color[1] == 1, 'A white column color must be saved')
+
+local propertyInput = require('classes.inputs.propertyinput')()
+require('impl.property')
+propertyInput.DependsOnName, propertyInput.DependsOnValue, propertyInput.Inverse, propertyInput.FromIDProperty = 'a', 'b', true, 'c'
+propertyInput.Type = 3
+local spawn = propertyInput:toProperty()
+assert(spawn.FromIDProperty == 'c' and not spawn.DependsOnName and not spawn.DependsOnValue and not spawn.Inverse, 'Changing the type must drop fields it does not use')
+propertyInput.Type = 1
+assert(propertyInput:toProperty().DependsOnName == 'a' and not propertyInput:toProperty().FromIDProperty)
+
+state.PeerSource = 'netbots'
+require('impl.tab')
+state.Settings.Windows.default = require('classes.config.window')({ Name = 'default', Tabs = { 'First', }, })
+clicked = 'Save##newtabdefault'
+local tabInput = require('classes.inputs.tabinput')()
+tabInput.Name = 'Second'
+tabInput:draw(400, panel)
+assert(table.concat(state.Settings.Windows.default.Tabs, ',') == 'First,Second', 'A new NetBots tab must be shown in the window')
+state.Settings.Windows.default.Tabs = { 'First', }
+tabInput:draw(400, panel)
+tabInput:draw(400, panel)
+assert(table.concat(state.Settings.Windows.default.Tabs, ',') == 'First,Second' and #state.Settings.Tabs == 1, 'Saving a hidden NetBots tab must show it once')
+ImGui.SmallButton = function(label) return label == 'Delete##Second' end
+panel.SelectedItem = 1
+state.Settings.Tabs[1]:draw(panel)
+assert(#state.Settings.Tabs == 0 and table.concat(state.Settings.Windows.default.Tabs, ',') == 'First', 'A NetBots tab must be deletable')

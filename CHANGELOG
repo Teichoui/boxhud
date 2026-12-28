@@ -1,3 +1,28 @@
+3.1.0
+- BoxHUD must run on every toon you want to see or control, since 3.0.0. Toons found through MQ2NetBots, and commands sent through MQ2DanNet or MQ2EQBC, are the exceptions
+- All commands are now under /boxhud: help, version, stop, admin, anon and reset. The older /bhhelp, /bhversion, /boxhudend and /bhadmin still work
+- New setting to refuse commands from other toons: Accept commands from other toons, or AcceptCommands=false. Commands are accepted by default, as before
+- A toon that stops or restarts BoxHUD after you click a button no longer gets the command through MQ2DanNet or MQ2EQBC
+- Stop with a message when BoxHUD is not started as /lua run boxhud from lua/boxhud, instead of never finding other toons
+- Custom DanNet group names now use zone, with a message, instead of stopping BoxHUD
+- Mistakes in a settings file print a message instead of a Lua error, and importing a malformed file no longer ends the script
+- Fix the Configuration tab ending the script when the settings file had no Name column or a mapping used true or false
+- Theme colors now go to the right parts of the window on current MQ
+- A MyThemeZ.lua with an error no longer stops BoxHUD. The included themes are used instead
+- Use the all property when a toon has no value yet for its class property
+- Prefer Me.Class.ShortName when Me.Class is also observed, so class columns keep working
+- Toons asking for the same properties share one reading, which lowers the work done with many toons
+- Commands run before values are read, so buttons respond sooner
+- In NetBots mode a new tab now shows in the window, and tabs can be deleted
+- Changing the type of a property removes the settings the new type does not use
+- A white column color is saved, and columns with a blank or repeated class are not saved
+- Deleted properties stop affecting toons right away, and names no longer flicker between invisibility colors
+- Target, Nav To and Come To Me are greyed out for toons in another zone
+- /boxhud anon also hides the names of your BoxHUD toons in other columns and in command messages, and always hides the group leader
+- RefreshInterval is kept between 50 and 5000 milliseconds
+- Print an error when the settings file cannot be written
+- BoxHUD no longer deletes an old lua/boxhud.lua. It prints a message instead
+
 3.0.1
 - Use the character name when BoxHUD starts while the toon is a corpse
 - Sort columns by the property each toon shows, including class-specific properties such as Spell/Disc
@@ -28,6 +53,7 @@
 - Fix errors on column, tab or property names with a percent sign, and Prettify erroring on inf or nan
 - Skip spawn searches for toons in another zone, update each toon once per loop, and skip display work while the HUD is hidden
 - Hide the Actors tab in NetBots mode
+
 2.9.1
 - Fix removeObserver looping forever (and spamming errors) if an observer would not drop
 - Fix observers that fail to add never being marked as failed. They now show ERR and are retried after 30 seconds. Reset observers retries right away

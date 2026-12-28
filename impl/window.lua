@@ -1,5 +1,3 @@
---- @type Mq
-local mq = require 'mq'
 local Window = require 'classes.config.window'
 local WindowInput = require 'classes.inputs.windowinput'
 local helpers = require 'utils.uihelpers'
@@ -88,7 +86,7 @@ function Window:drawTableTab(columns, tabName)
         for i, columnName in ipairs(columns) do
             local column = state.Settings['Columns'][columnName]
             if columnName == 'Name' then
-                local name = ('Name (%s)###Name'):format(#state.WindowStates[self.Name].Peers)
+                local name = ('Name (%s)###Name'):format(#state.WindowStates[self.Name].Toons)
                 ImGui.TableSetupColumn(name,       bit32.bor(ImGuiTableColumnFlags.DefaultSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, i)
             elseif column['Type'] ~= 'button' then
                 ImGui.TableSetupColumn(columnName, ImGuiTableColumnFlags.WidthFixed,                                                 -1.0, i)
@@ -100,31 +98,31 @@ function Window:drawTableTab(columns, tabName)
         local sort_specs = ImGui.TableGetSortSpecs()
         if sort_specs then
             local windowState = state.WindowStates[self.Name]
-            if sort_specs.SpecsDirty or windowState.PeersDirty then
-                if #state.WindowStates[self.Name].Peers > 0 then
+            if sort_specs.SpecsDirty or windowState.ToonsDirty then
+                if #state.WindowStates[self.Name].Toons > 0 then
                     current_sort_specs = sort_specs
                     current_columns = columns
-                    state.WindowStates[self.Name].SortedPeers = utils.TableClone(state.WindowStates[self.Name].Peers)
-                    table.sort(state.WindowStates[self.Name].SortedPeers, CompareWithSortSpecs)
+                    state.WindowStates[self.Name].SortedToons = utils.TableClone(state.WindowStates[self.Name].Toons)
+                    table.sort(state.WindowStates[self.Name].SortedToons, CompareWithSortSpecs)
                     current_sort_specs = nil
                     current_columns = nil
                 end
                 sort_specs.SpecsDirty = false
                 windowState.SortByValue = sort_specs.SpecsCount > 1 or (sort_specs.SpecsCount == 1 and columns[sort_specs:Specs(1).ColumnUserID] ~= 'Name')
-                windowState.PeersDirty = false
+                windowState.ToonsDirty = false
             end
         end
 
         -- Display data
         ImGui.TableHeadersRow()
         local clipper = ImGuiListClipper.new()
-        if state.WindowStates[self.Name].SortedPeers == nil then
-            state.WindowStates[self.Name].SortedPeers = utils.TableClone(state.WindowStates[self.Name].Peers)
+        if state.WindowStates[self.Name].SortedToons == nil then
+            state.WindowStates[self.Name].SortedToons = utils.TableClone(state.WindowStates[self.Name].Toons)
         end
-        clipper:Begin(#state.WindowStates[self.Name].SortedPeers)
+        clipper:Begin(#state.WindowStates[self.Name].SortedToons)
         while clipper:Step() do
             for row_n = clipper.DisplayStart, clipper.DisplayEnd - 1, 1 do
-                local clipName = state.WindowStates[self.Name].SortedPeers[row_n+1]
+                local clipName = state.WindowStates[self.Name].SortedToons[row_n+1]
                 local char = state.Characters[clipName]
                 if char and char.Properties then
                     local stale = char.Stale
@@ -165,7 +163,6 @@ local icons = require('mq.icons')
 function Window:drawTabs()
     local lockedIcon = self.Locked and icons.FA_LOCK .. '##lock'..self.Name or icons.FA_UNLOCK .. '##lock'..self.Name
     if ImGui.Button(lockedIcon) then
-        --ImGuiWindowFlags.NoMove
         self.Locked = not self.Locked
         settings.SaveSettings()
     end
@@ -180,7 +177,7 @@ function Window:drawTabs()
             if ImGui.BeginTabItem(tab['Name']) then
                 local windowState = state.WindowStates[self.Name]
                 if windowState.CurrentTab ~= tab.Name then
-                    windowState.PeersDirty = true
+                    windowState.ToonsDirty = true
                     windowState.CurrentTab = tab.Name
                 end
                 if tab['Columns'] and #tab['Columns'] > 0 then
@@ -194,8 +191,8 @@ function Window:drawTabs()
         end
 
         if state.PeerSource == 'actors' and ImGui.BeginTabItem('Actors') then
-            ImGui.Text('Toon group: '..state.WindowStates[self.Name].PeerGroup)
-            ImGui.Text('Run BoxHUD on each character to share properties.')
+            ImGui.Text('Toon group: '..state.WindowStates[self.Name].ToonGroup)
+            ImGui.Text('Run BoxHUD on each toon to share properties.')
             if ImGui.Button('Refresh Properties') then comms.requestRefresh() end
             ImGui.EndTabItem()
         end
@@ -211,9 +208,9 @@ function Window:drawTabs()
     end
 end
 
-local function TableLength(T)
+local function TableLength(values)
     local count = 0
-    for _ in pairs(T) do count = count + 1 end
+    for _ in pairs(values) do count = count + 1 end
     return count
 end
 
@@ -243,28 +240,28 @@ function WindowInput:toWindow()
 end
 
 function WindowInput:fromWindow(window)
-    local o = WindowInput()
-    o.Name = window.Name
-    o.PeerGroup = window.PeerGroup
+    local input = WindowInput()
+    input.Name = window.Name
+    input.PeerGroup = window.PeerGroup
     for idx,tab in ipairs(window.Tabs) do
-        o.Tabs[idx] = tab
+        input.Tabs[idx] = tab
     end
-    o.TabCount = #window['Tabs']
+    input.TabCount = #window['Tabs']
     if window.pos then
-        o.pos = {x=window.pos.x, y=window.pos.y}
+        input.pos = {x=window.pos.x, y=window.pos.y}
     end
     if window.size then
-        o.size = {w=window.size.w, h=window.size.h}
+        input.size = {w=window.size.w, h=window.size.h}
     end
-    o.Transparency = window.Transparency
-    o.TitleBar = window.TitleBar
-    o.Locked = window.Locked
-    o.SavePos = window.SavePos
-    o.OverrideWindowName = window.OverrideWindowName
-    o.RoundedEdges = window.RoundedEdges
-    o.AutoScaleHeight = window.AutoScaleHeight
-    o.Theme = window.Theme
-    return o
+    input.Transparency = window.Transparency
+    input.TitleBar = window.TitleBar
+    input.Locked = window.Locked
+    input.SavePos = window.SavePos
+    input.OverrideWindowName = window.OverrideWindowName
+    input.RoundedEdges = window.RoundedEdges
+    input.AutoScaleHeight = window.AutoScaleHeight
+    input.Theme = window.Theme
+    return input
 end
 
 function WindowInput:draw(width, configPanel)
@@ -272,9 +269,9 @@ function WindowInput:draw(width, configPanel)
     ImGui.Separator()
     self.Name = helpers.DrawLabelAndTextInput('Name(*): ', '##newwindowname', self.Name, 'The name of the window to be added.')
     if state.PeerSource == 'actors' then
-        local peerGroup = self.PeerGroup
-        if peerGroup == '' then peerGroup = nil end
-        self.PeerGroup = helpers.DrawComboBox('Toon Group', peerGroup or 'zone', {'all', 'group', 'zone'}, false)
+        local toonGroup = self.PeerGroup
+        if toonGroup == '' then toonGroup = nil end
+        self.PeerGroup = helpers.DrawComboBox('Toon Group', toonGroup or 'zone', {'all', 'group', 'zone'}, false)
     end
 
     ImGui.Text('Tabs: ')
@@ -356,30 +353,27 @@ function Window:draw(configPanel)
     end
 end
 
----@return integer, integer -- returns the new counter values 
+---@return integer, integer -- returns the number of pushed colors and style variables
 function Window:drawTheme()
-    local StyleCounter = 0
-    local ColorCounter = 0
-    for tID, tData in pairs(theme.Theme) do
-        if tData.Name == self.Theme then
-            for pID, cData in pairs(tData.Color) do
-                ImGui.PushStyleColor(pID, ImVec4(cData.Color[1], cData.Color[2], cData.Color[3], cData.Color[4]))
-                ColorCounter = ColorCounter + 1
-            end
-            if tData['Style'] ~= nil then
-                if next(tData['Style']) ~= nil then
-                    for sID, sData in pairs (tData.Style) do
-                        if sData.Size ~= nil then
-                            ImGui.PushStyleVar(sID, sData.Size)
-                            StyleCounter = StyleCounter + 1
-                            elseif sData.X ~= nil then
-                            ImGui.PushStyleVar(sID, sData.X, sData.Y)
-                            StyleCounter = StyleCounter + 1
-                        end
-                    end
-                end
-            end
+    local selected = nil
+    for _, themeData in pairs(theme.Theme) do
+        if themeData.Name == self.Theme then selected = themeData end
+    end
+    if not selected then return 0, 0 end
+    local colorCount = 0
+    local styleCount = 0
+    for colorId, colorData in pairs(selected.Color) do
+        ImGui.PushStyleColor(ImGuiCol[colorData.PropertyName] or colorId, ImVec4(colorData.Color[1], colorData.Color[2], colorData.Color[3], colorData.Color[4]))
+        colorCount = colorCount + 1
+    end
+    for styleId, styleData in pairs(selected.Style or {}) do
+        if styleData.Size ~= nil then
+            ImGui.PushStyleVar(ImGuiStyleVar[styleData.PropertyName] or styleId, styleData.Size)
+            styleCount = styleCount + 1
+        elseif styleData.X ~= nil then
+            ImGui.PushStyleVar(ImGuiStyleVar[styleData.PropertyName] or styleId, styleData.X, styleData.Y)
+            styleCount = styleCount + 1
         end
     end
-    return ColorCounter, StyleCounter
+    return colorCount, styleCount
 end

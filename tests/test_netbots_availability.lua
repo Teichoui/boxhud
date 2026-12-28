@@ -23,8 +23,8 @@ utils.PluginCheck()
 utils.PluginCheck()
 assert(#support.sentCommands == 2, 'Request each plugin once per configuration change')
 state.PeerSource = 'netbots'
-window:refreshPeers()
-assert(#window.Peers == 0)
+window:refreshToons()
+assert(#window.Toons == 0)
 support.mq.TLO.Plugin = function() return {IsLoaded = function() return true end} end
 character:updateCharacterProperties(101)
 assert(character.Properties.PctMana == nil)
@@ -34,8 +34,8 @@ support.mq.TLO.NetBots = setmetatable({Client = function() return 'Bob' end}, {
         return {Name = function() return 'Bob' end, PctMana = function() return 42 end, Class = 'WAR', TargetID = function() return 55 end, InZone = function() return inZone end}
     end,
 })
-window:refreshPeers()
-assert(window.Peers[1] == 'bob')
+window:refreshToons()
+assert(window.Toons[1] == 'bob')
 character:updateCharacterProperties(102)
 assert(character.Properties.PctMana == '42.00' and character.Properties.Class == 'WAR')
 assert(character.Properties.Distance3D == 10)
@@ -46,7 +46,7 @@ inZone = false
 character:updateCharacterProperties(103)
 assert(character.Properties.Distance3D == nil)
 support.mq.TLO.NetBots = nil
-window:refreshPeers()
+window:refreshToons()
 character:updateCharacterProperties(103)
-assert(#window.Peers == 0 and character.Properties.PctMana == nil and character.Properties.Class == nil)
+assert(#window.Toons == 0 and character.Properties.PctMana == nil and character.Properties.Class == nil)
 assert(character.Properties.TargetID == nil and character.Properties.Distance3D == nil)

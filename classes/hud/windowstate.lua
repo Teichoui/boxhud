@@ -4,13 +4,13 @@ static window settings stored in boxhud-settings.lua
 --]]
 local BaseClass = require 'classes.base'
 
-local WindowState = BaseClass(function(w, name, peerGroup, configPanel)
-    w.Name = name
-    w.PeerGroup = peerGroup
-    w.Peers = nil
-    w.PeersDirty = false
-    w.SortedPeers = nil
-    w.ConfigPanel = configPanel
+local WindowState = BaseClass(function(windowState, name, toonGroup, configPanel)
+    windowState.Name = name
+    windowState.ToonGroup = toonGroup
+    windowState.Toons = nil
+    windowState.ToonsDirty = false
+    windowState.SortedToons = nil
+    windowState.ConfigPanel = configPanel
 end)
 
 return WindowState

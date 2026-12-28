@@ -3,28 +3,29 @@ The Column class represents the static configuration of a column defined in boxh
 --]]
 local BaseClass = require 'classes.base'
 local state = require 'state'
+local utils = require 'utils.utils'
 
-local Column = BaseClass(function(c,columnSettings)
-    c.Name = columnSettings['Name']
-    c.Type = columnSettings['Type']
-    c.Properties = columnSettings['Properties']
-    c.Mappings = columnSettings['Mappings']
-    c.Thresholds = columnSettings['Thresholds']
-    c.Percentage = columnSettings['Percentage']
-    c.Ascending = columnSettings['Ascending']
-    c.InZone = columnSettings['InZone']
-    c.Action = columnSettings['Action']
-    c.IncludeLevel = columnSettings['IncludeLevel']
-    c.OwnColor = columnSettings['OwnColor']
-    c.Color = columnSettings['Color']
-    c.Prettify = columnSettings['Prettify']
+local Column = BaseClass(function(column,columnSettings)
+    column.Name = columnSettings['Name']
+    column.Type = columnSettings['Type']
+    column.Properties = columnSettings['Properties']
+    column.Mappings = columnSettings['Mappings']
+    column.Thresholds = columnSettings['Thresholds']
+    column.Percentage = columnSettings['Percentage']
+    column.Ascending = columnSettings['Ascending']
+    column.InZone = columnSettings['InZone']
+    column.Action = columnSettings['Action']
+    column.IncludeLevel = columnSettings['IncludeLevel']
+    column.OwnColor = columnSettings['OwnColor']
+    column.Color = columnSettings['Color']
+    column.Prettify = columnSettings['Prettify']
 end)
 
 function Column:validateProperties()
     local message = nil
     local valid = true
     for _,propName in pairs(self.Properties) do
-        if string.len(propName) > 0 then
+        if type(propName) == 'string' and string.len(propName) > 0 then
             if not state.Settings['Properties'][propName] then
                 message = string.format('Column \'Properties\' must reference a valid \'Observed\', \'NetBots\' or \'Spawn\' property. Name=%s', propName)
                 print_err('[Column %s] %s', self.Name, message)
@@ -40,9 +41,18 @@ function Column:validateProperties()
 end
 
 function Column:validateMappings()
-    local valid = true
-    -- what makes a mapping invalid?
-    return valid
+    local mappings = {}
+    for key, value in pairs(self.Mappings) do
+        if type(key) == 'table' or type(key) == 'function' or type(value) == 'table' or type(value) == 'function' then
+            local message = 'Column \'Mappings\' must map one text, number or true/false value to another'
+            print_err('[Column %s] %s', self.Name, message)
+            return false, message
+        end
+        local name = type(key) == 'boolean' and tostring(key):upper() or tostring(key)
+        if type(key) == 'string' or mappings[name] == nil then mappings[name] = tostring(value) end
+    end
+    self.Mappings = mappings
+    return true
 end
 
 function Column:validateThresholds()
@@ -80,7 +90,7 @@ function Column:validate()
     end
     if self.Type then
         if type(self.Type) ~= 'string' or (self.Type ~= 'button' and self.Type ~= 'property') then
-            message = string.format('Column Type must be \'property\' or \'button\'. Type=%s', self.Type)
+            message = string.format('Column Type must be \'property\' or \'button\'. Type=%s', tostring(self.Type))
             print_err('[Column %s] %s', self.Name, message)
             return false, message
         end
@@ -94,9 +104,9 @@ function Column:validate()
             print_err('[Column %s] %s', self.Name, message)
             valid = false
         else
-            local ok, m1 = self:validateProperties()
+            local ok, failure = self:validateProperties()
             if not ok then
-                message = m1
+                message = failure
                 valid = false
             end
         end
@@ -106,9 +116,9 @@ function Column:validate()
                 print_err('[Column %s] %s', self.Name, message)
                 valid = false
             else
-                local ok, m1 = self:validateMappings()
+                local ok, failure = self:validateMappings()
                 if not ok then
-                    message = m1
+                    message = failure
                     valid = false
                 end
             end
@@ -119,9 +129,9 @@ function Column:validate()
                 print_err('[Column %s] %s', self.Name, message)
                 valid = false
             else
-                local ok, m1 = self:validateThresholds()
+                local ok, failure = self:validateThresholds()
                 if not ok then
-                    message = m1
+                    message = failure
                     valid = false
                 end
             end
@@ -141,9 +151,13 @@ function Column:validate()
             print_err('[Column %s] %s', self.Name, message)
             valid = false
         end
+        if not utils.IsColor(self.Color) then
+            if self.Color then print_err('[Column %s] Column \'Color\' must be three numbers, ignoring it', self.Name) end
+            self.Color = nil
+        end
     elseif self.Type == 'button' then
         if not self.Action or type(self.Action) ~= 'string' then
-            message = 'Button Columns must have an \'Actions\' property'
+            message = 'Button Columns must have an \'Action\' property'
             print_err('[Column %s] %s', self.Name, message)
             valid = false
         end

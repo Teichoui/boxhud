@@ -19,7 +19,7 @@ local ranged = utils.Set { 'ranger', 'rng' }
 
 local function format_int(number)
 
-    local i, j, minus, int, fraction = tostring(number):find('([-]?)(%d+)([.]?%d*)')
+    local _, _, minus, int, fraction = tostring(number):find('([-]?)(%d+)([.]?%d*)')
     if not int then return tostring(number) end
   
     -- reverse the int-string and append a comma to all blocks of 3 digits
@@ -85,8 +85,6 @@ local function SetText(value, thresholds, ascending, percentage, colColor, prett
         if percentage then value = value..'%' end
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetColumnWidth() - ImGui.CalcTextSize(tostring(value)) 
             - ImGui.GetScrollX())
-        -- CalcTextSize doesn't consider that `%%` is used to escape the % sign, so add the second % after.
-        --if percentage then value = value..'%' end
     end
     ImGui.Text(value)
     ImGui.PopStyleColor(1)
@@ -123,11 +121,8 @@ end
 
 function Character:getDisplayName()
     if state.Anonymize then
-        if self.ClassName then
-            return string.upper(self.ClassName)
-        else
-            return 'UNKNOWN'
-        end
+        local className = self.ClassName or self.ActorValues and self.ActorValues[state.ClassVar]
+        return className and className ~= '' and tostring(className):upper() or 'UNKNOWN'
     else
         return utils.TitleCase(self.Name)
     end
@@ -135,11 +130,13 @@ end
 
 function Character:drawContextMenu()
     if ImGui.BeginPopupContextItem("##popup"..self.Name) then
+        ImGui.BeginDisabled(not self.Properties.BotInZone)
         self:drawTargetButton('Target##'..self.Name)
         ImGui.SameLine()
         self:drawNavToTargetButton('Nav To##'..self.Name)
         ImGui.SameLine()
         self:drawCmdButton('Come To Me##'..self.Name, '/dex %s /nav id ${Me.ID}')
+        ImGui.EndDisabled()
 
         self:drawCmdButton('G Inv##'..self.Name, '/invite %s')
         ImGui.SameLine()
@@ -219,8 +216,19 @@ function Character:getColumnValue(column)
     elseif column.Properties.melee and melee[self.ClassName] then
         value = self.Properties[column.Properties['melee']]
     end
-    if (value == 'NULL' or value == '') and column.Properties['all'] then
+    if (value == nil or value == 'NULL' or value == '') and column.Properties['all'] then
         value = self.Properties[column.Properties['all']]
+    end
+    return value
+end
+
+local function anonymizeValue(value, column)
+    local name, suffix = value:match('^(%a+)(.*)$')
+    if not name or (suffix ~= '' and not suffix:find("^['`]s ")) then return value end
+    local character = state.Characters[name:lower()]
+    if character then return character:getDisplayName()..suffix end
+    for _, propName in pairs(column.Properties) do
+        if tostring(propName):find('^Group%.Leader') then return 'UNKNOWN' end
     end
     return value
 end
@@ -231,13 +239,11 @@ function Character:drawColumnProperty(column)
         local thresholds = column.Thresholds
         if value ~= nil and value ~= 'NULL' then
             if column.Mappings then
-                if type(value) == 'boolean' and column.Mappings[value] == nil then
-                    value = column.Mappings[tostring(value):upper()] or value
-                else
-                    value = column.Mappings[value] or value
-                end
+                value = column.Mappings[type(value) == 'boolean' and tostring(value):upper() or tostring(value)] or value
             end
-            SetText(tostring(value), thresholds, column.Ascending, column.Percentage, column.Color, column.Prettify)
+            value = tostring(value)
+            if state.Anonymize then value = anonymizeValue(value, column) end
+            SetText(value, thresholds, column.Ascending, column.Percentage, column.Color, column.Prettify)
         end
     end
 end
@@ -254,8 +260,7 @@ local function readMember(source, name)
 end
 
 function Character:updateCharacterProperties(currTime)
-    if not self.Properties then self.Properties = {} end
-    local properties = self.Properties
+    local properties = {}
     local actorValues = self.ActorValues
     local actorZone, actorInstance = self.ActorZone, self.ActorInstance
     local elsewhere = actorZone ~= nil and (actorZone ~= mq.TLO.Zone.ID() or actorInstance ~= (mq.TLO.Me.Instance() or 0))
@@ -281,17 +286,13 @@ function Character:updateCharacterProperties(currTime)
     -- Fill in data from this toons observed properties
     for _, propName in ipairs(propertyNames) do
         local propSettings = state.Settings.Properties[propName]
-        if not propSettings then
-            properties[propName] = nil
-        elseif propSettings.Type == 'Observed' then
+        if propSettings and propSettings.Type == 'Observed' then
             properties[propName] = actorValues and actorValues[propName] or ''
-        elseif propSettings.Type == 'NetBots' then
+        elseif propSettings and propSettings.Type == 'NetBots' then
             -- tostring instead of ending with () because class returned a number instead of class string
-            if not netBot then
-                properties[propName] = nil
-            elseif propName:find('Class') then
+            if netBot and propName:find('Class') then
                 properties[propName] = netBot[propName] and tostring(netBot[propName])
-            else
+            elseif netBot then
                 local tempValue = readMember(netBot, propName)
                 if type(tempValue) == 'number' then
                     tempValue = string.format("%.2f", tempValue)
@@ -306,7 +307,6 @@ function Character:updateCharacterProperties(currTime)
             if propSettings.FromIDProperty then
                 local source = state.Settings.Properties[propSettings.FromIDProperty]
                 local sourceId = tonumber(properties[propSettings.FromIDProperty])
-                properties[propName] = nil
                 if properties.BotInZone and sourceId and sourceId > 0 and source
                     and (source.Type == 'Observed' or source.Type == 'NetBots' and netBot and netBot.InZone()) then
                     properties[propName] = readMember(mq.TLO.Spawn('id '..sourceId), propName)
@@ -322,18 +322,12 @@ function Character:updateCharacterProperties(currTime)
         end
     end
 
-    if properties['Me.Invis[1]'] == 'TRUE' then
-        if type(properties['Me.Invis']) ~= 'number' then properties['Me.Invis'] = 0 end
-        properties['Me.Invis'] = properties['Me.Invis'] + 1
-    end
-    if properties['Me.Invis[2]'] == 'TRUE' then
-        if type(properties['Me.Invis']) ~= 'number' then properties['Me.Invis'] = 0 end
-        properties['Me.Invis'] = properties['Me.Invis'] + 2
-    end
+    local invisTypes = (properties['Me.Invis[1]'] == 'TRUE' and 1 or 0) + (properties['Me.Invis[2]'] == 'TRUE' and 2 or 0)
+    if invisTypes > 0 then properties['Me.Invis'] = invisTypes end
     properties.lastUpdated = self.ActorUpdated and self.ActorUpdated / 1000 or currTime
     self.Stale = self.ActorUpdated ~= nil and currTime * 1000 - self.ActorUpdated > 10000
     if properties[state.ClassVar] and properties[state.ClassVar] ~= '' then
-        self.ClassName = properties[state.ClassVar]:lower()
+        self.ClassName = tostring(properties[state.ClassVar]):lower()
     end
-    --self.Properties = properties
+    self.Properties = properties
 end

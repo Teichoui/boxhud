@@ -4,20 +4,20 @@ The Property class represents the static configuration of a property defined in 
 local BaseClass = require 'classes.base'
 local state = require 'state'
 
-local Property = BaseClass(function(p,propSettings)
-    p.Name = propSettings['Name']
-    p.Type = propSettings['Type']
-    p.DependsOnName = propSettings['DependsOnName']
-    p.DependsOnValue = propSettings['DependsOnValue']
-    p.Inverse = propSettings['Inverse']
-    p.FromIDProperty = propSettings['FromIDProperty']
+local Property = BaseClass(function(property,propSettings)
+    property.Name = propSettings['Name']
+    property.Type = propSettings['Type']
+    property.DependsOnName = propSettings['DependsOnName']
+    property.DependsOnValue = propSettings['DependsOnValue']
+    property.Inverse = propSettings['Inverse']
+    property.FromIDProperty = propSettings['FromIDProperty']
 end)
 
 function Property:validate()
     local message = nil
     if not self.Name or type(self.Name) ~= 'string' or string.len(self.Name) == 0 then
         message = 'Property name is invalid. Name must be a non-empty string'
-        print_err('[%s %s] %s', self.Type, self.Name, message)
+        print_err('[%s %s] %s', tostring(self.Type), tostring(self.Name), message)
         return false, message
     else
         if self.Type == 'Observed' then
@@ -25,6 +25,11 @@ function Property:validate()
                 if not self.DependsOnName and not self.DependsOnValue then
                     print_err('Adding CWTN properties without limiting the classes they apply to will almost certainly break macros on non-CWTN boxes!')
                 end
+            end
+            if self.DependsOnName and type(self.DependsOnName) ~= 'string' then
+                message = 'DependsOnName must be a string.'
+                print_err('[Properties %s] %s', self.Name, message)
+                return false, message
             end
             if self.DependsOnName and not state.Settings['Properties'][self.DependsOnName] then
                 message = string.format(
@@ -56,7 +61,7 @@ function Property:validate()
             if self.FromIDProperty and not state.Settings['Properties'][self.FromIDProperty] then
                 message = string.format(
                         '[Properties %s] \'FromIDProperty\' must refer to a valid Observed or NetBots property. FromIDProperty=%s',
-                        self.Name, self.FromIDProperty)
+                        self.Name, tostring(self.FromIDProperty))
                 print_err('%s', message)
                 return false, message
             end
@@ -64,7 +69,7 @@ function Property:validate()
             state.IsUsingNetBots = true
             state.NetBotsCheckPending = true
         else
-            message = string.format('[Properties %s] Property type not supported. Type=%s', self.Name, self.Type)
+            message = string.format('[Properties %s] Property type not supported. Type=%s', self.Name, tostring(self.Type))
             print_err('%s', message)
             return false, message
         end
