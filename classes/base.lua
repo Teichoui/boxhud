@@ -24,7 +24,7 @@ local BaseClass = function(base, init)
     setmetatable(obj,class)
     if init then
         init(obj,...)
-    else 
+    else
         -- make sure that any stuff from the base class is initialized!
         if base and base.init then
         base.init(obj, ...)
@@ -33,14 +33,6 @@ local BaseClass = function(base, init)
     return obj
     end
     class.init = init
-    class.is_a = function(self, klass)
-        local parent = getmetatable(self)
-        while parent do 
-            if parent == klass then return true end
-            parent = parent._base
-        end
-        return false
-    end
     setmetatable(class, metatable)
     return class
 end

@@ -10,18 +10,33 @@ local utils = {}
 local theme = nil
 local themeFile = mq.configDir..'/MyThemeZ.lua'
 
+local function isEnumId(id, count)
+    return type(id) == 'number' and id >= 0 and id < count and id % 1 == 0
+end
+
+local function isVectorStyle(styleId)
+    for _, name in ipairs({'WindowPadding', 'WindowMinSize', 'WindowTitleAlign', 'FramePadding', 'ItemSpacing', 'ItemInnerSpacing', 'CellPadding',
+        'TableAngledHeadersTextAlign', 'ButtonTextAlign', 'SelectableTextAlign', 'SeparatorTextAlign', 'SeparatorTextPadding'}) do
+        if ImGuiStyleVar[name] == styleId then return true end
+    end
+    return false
+end
+
 local function isTheme(entry)
     if type(entry) ~= 'table' or type(entry.Name) ~= 'string' or type(entry.Color) ~= 'table' then return false end
     for colorId, colorData in pairs(entry.Color) do
         if type(colorData) ~= 'table' or not utils.IsColor(colorData.Color) then return false end
-        if type(colorId) ~= 'number' and not ImGuiCol[colorData.PropertyName] then return false end
+        if colorData.PropertyName == 'COUNT' or not ImGuiCol[colorData.PropertyName] and not isEnumId(colorId, ImGuiCol.COUNT) then return false end
         if colorData.Color[4] ~= nil and type(colorData.Color[4]) ~= 'number' then return false end
     end
     if not entry.Style then return true end
     if type(entry.Style) ~= 'table' then return false end
     for styleId, styleData in pairs(entry.Style) do
         if type(styleData) ~= 'table' then return false end
-        if type(styleId) ~= 'number' and not ImGuiStyleVar[styleData.PropertyName] then return false end
+        local namedId = ImGuiStyleVar[styleData.PropertyName]
+        if styleData.PropertyName == 'COUNT' or not namedId and not isEnumId(styleId, ImGuiStyleVar.COUNT) then return false end
+        if styleData.Size ~= nil and isVectorStyle(namedId or styleId) then return false end
+        if styleData.Size == nil and styleData.X ~= nil and not isVectorStyle(namedId or styleId) then return false end
         if styleData.Size ~= nil and type(styleData.Size) ~= 'number' then return false end
         if styleData.Size == nil and styleData.X ~= nil and (type(styleData.X) ~= 'number' or type(styleData.Y) ~= 'number') then return false end
     end
@@ -63,6 +78,12 @@ utils.FileExists = function(path)
     if file ~= nil then io.close(file) return true else return false end
 end
 
+utils.IsLocked = function(path)
+    local file, _, errorCode = io.open(path, 'r')
+    if file then io.close(file) end
+    return not file and errorCode ~= 2
+end
+
 utils.IsWritable = function(path)
     local file = io.open(path, 'a')
     if not file then return false end
@@ -93,7 +114,7 @@ utils.Split = function(input, sep)
     return parts
 end
 
--- Create a table of {key:true, ..} from a list for checking a value is in the list 
+-- Create a table of {key:true, ..} from a list for checking a value is in the list
 utils.Set = function(list)
     local set = {}
     for _, value in ipairs(list) do set[value] = true end

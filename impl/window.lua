@@ -5,10 +5,9 @@ local utils = require 'utils.utils'
 local state = require 'state'
 local settings = require 'settings.settings'
 local comms = require 'utils.comms'
+local mq = require 'mq'
 local theme = utils.loadTheme()
-
-math.randomseed(os.time())
-local tableRandom = math.random(1,100)
+local startTime = mq.gettime()
 
 local currentSortSpecs = {}
 local currentColumns = {}
@@ -82,7 +81,7 @@ end
 function Window:drawTableTab(columns, tabName)
     local flags = bit32.bor(ImGuiTableFlags.Resizable, ImGuiTableFlags.Reorderable, ImGuiTableFlags.Hideable, ImGuiTableFlags.Sortable, ImGuiTableFlags.SortMulti,
             ImGuiTableFlags.RowBg, ImGuiTableFlags.BordersOuter, ImGuiTableFlags.BordersV, ImGuiTableFlags.BordersH, ImGuiTableFlags.ScrollY, ImGuiTableFlags.NoSavedSettings)
-    if ImGui.BeginTable('##bhtable'..tabName..tostring(tableRandom), #columns, flags, 0, 0, 0.0) then
+    if ImGui.BeginTable('##bhtable'..tabName..'-'..startTime, #columns, flags, 0, 0, 0.0) then
         for i, columnName in ipairs(columns) do
             local column = state.Settings['Columns'][columnName]
             if columnName == 'Name' then
@@ -190,7 +189,7 @@ function Window:drawTabs()
             end
         end
 
-        if state.PeerSource == 'actors' and ImGui.BeginTabItem('Actors') then
+        if state.PeerSource == 'actors' and ImGui.BeginTabItem('Actors##BoxHUDActors') then
             ImGui.Text('Toon group: '..state.WindowStates[self.Name].ToonGroup)
             ImGui.Text('Run BoxHUD on each toon to share properties.')
             if ImGui.Button('Refresh Properties') then comms.requestRefresh() end
@@ -309,13 +308,20 @@ function WindowInput:draw(width, configPanel)
         if ok and self.Name ~= self.EditedName and state.Settings.Windows[self.Name] then
             ok, self.Message = false, 'That name is already used.'
         end
+        if self.EditedName and not state.Settings.Windows[self.EditedName] then
+            ok, self.Message = false, 'This item was renamed or deleted in another window.'
+        end
         if ok then
-            if state.Settings.Windows[self.Name] then
-                state.Settings.Windows[self.Name].Tabs = window.Tabs
-                state.Settings.Windows[self.Name].PeerGroup = window.PeerGroup
-            else
-                state.Settings.Windows[self.Name] = window
+            local edited = state.Settings.Windows[self.EditedName or self.Name]
+            if edited and self.Name ~= edited.Name then
+                state.Settings.Windows[edited.Name] = nil
+                edited = Window(edited)
+                edited.Name = self.Name
             end
+            edited = edited or window
+            edited.Tabs = window.Tabs
+            edited.PeerGroup = window.PeerGroup
+            state.Settings.Windows[self.Name] = edited
             settings.SaveSettings()
             configPanel:clearSelection()
         else

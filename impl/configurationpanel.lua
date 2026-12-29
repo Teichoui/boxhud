@@ -28,8 +28,8 @@ function ConfigurationPanel:drawPropertiesTreeSelector()
         ImGui.PopStyleColor(1)
         ImGui.TableNextRow()
         ImGui.TableNextColumn()
-        self.Selected = ImGui.Selectable('Add new property...', self.SelectedItemType == 'addnewproperty')
-        if self.Selected then
+        local _, addPressed = ImGui.Selectable('Add new property...', self.SelectedItemType == 'addnewproperty')
+        if addPressed then
             if self.SelectedItemType ~= 'addnewproperty' or self.NewProperty.EditedName then
                 self.NewProperty = PropertyInput()
             end
@@ -42,7 +42,7 @@ function ConfigurationPanel:drawPropertiesTreeSelector()
             else
                 self:selectItem(self.SelectedItem, 'addpfromlibrary')
             end
-            
+
         end
         for propName, _ in pairs(state.Settings['Properties']) do
             ImGui.TableNextRow()
@@ -69,8 +69,8 @@ function ConfigurationPanel:drawColumnTreeSelector()
         ImGui.PopStyleColor(1)
         ImGui.TableNextRow()
         ImGui.TableNextColumn()
-        self.Selected = ImGui.Selectable('Add new column...', self.SelectedItemType == 'addnewcolumn')
-        if self.Selected then
+        local _, addPressed = ImGui.Selectable('Add new column...', self.SelectedItemType == 'addnewcolumn')
+        if addPressed then
             if self.SelectedItemType ~= 'addnewcolumn' or self.NewColumn.EditedName then
                 self.NewColumn = ColumnInput()
             end
@@ -109,8 +109,8 @@ function ConfigurationPanel:drawTabTreeSelector()
         ImGui.PopStyleColor(1)
         ImGui.TableNextRow()
         ImGui.TableNextColumn()
-        self.Selected = ImGui.Selectable('Add new tab...', self.SelectedItemType == 'addnewtab')
-        if self.Selected then
+        local _, addPressed = ImGui.Selectable('Add new tab...', self.SelectedItemType == 'addnewtab')
+        if addPressed then
             if self.SelectedItemType ~= 'addnewtab' or self.NewTab.EditedName then
                 self.NewTab = TabInput()
             end
@@ -141,8 +141,8 @@ function ConfigurationPanel:drawWindowTreeSelector()
         ImGui.PopStyleColor(1)
         ImGui.TableNextRow()
         ImGui.TableNextColumn()
-        self.Selected = ImGui.Selectable('Add new window...', self.SelectedItemType == 'addnewwindow')
-        if self.Selected then
+        local _, addPressed = ImGui.Selectable('Add new window...', self.SelectedItemType == 'addnewwindow')
+        if addPressed then
             if self.SelectedItemType ~= 'addnewwindow' or self.NewWindow.EditedName then
                 self.NewWindow = WindowInput()
             end

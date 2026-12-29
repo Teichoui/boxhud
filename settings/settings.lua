@@ -54,8 +54,9 @@ local function ValidateOptionalSettings()
         printErr('PeerSource must be either \'actors\', \'dannet\' or \'netbots\'')
         return false
     end
+    local defaultGroup = state.Settings['DanNetPeerGroup']
+    if defaultGroup == nil or defaultGroup == '' then defaultGroup = 'zone' end
     if not state.Settings['Windows'] or not next(state.Settings['Windows']) then
-        printMsg('No windows defined, adding default')
         state.Settings['Windows'] = {
             ['default'] = Window({Name='default',Tabs={},Transparency=false,TitleBar=false,pos={x=400,y=400},size={w=460,h=177},Locked=false,SavePos=true,OverrideWindowName=false,AutoScaleHeight=false,RoundedEdges=false})
         }
@@ -63,15 +64,13 @@ local function ValidateOptionalSettings()
             table.insert(state.Settings['Windows']['default']['Tabs'], tab['Name'])
         end
         if state.PeerSource == 'actors' then
-            local defaultGroup = state.Settings['DanNetPeerGroup']
-            if defaultGroup == '' then defaultGroup = nil end
-            state.Settings['Windows']['default']['PeerGroup'] = defaultGroup or 'zone'
+            state.Settings['Windows']['default']['PeerGroup'] = defaultGroup
         end
     else
         for name,window in pairs(state.Settings['Windows']) do
             window.Name = name
             if window.SavePos == nil then window.SavePos = true end
-            if window.PeerGroup == nil or window.PeerGroup == '' then window.PeerGroup = 'zone' end
+            if window.PeerGroup == nil or window.PeerGroup == '' then window.PeerGroup = name == 'default' and defaultGroup or 'zone' end
             state.Settings['Windows'][name] = Window(window)
         end
     end
@@ -134,9 +133,9 @@ local function ValidateOptionalSettings()
     end
     if state.Settings['StaleDataTimeout'] and type(state.Settings['StaleDataTimeout']) == 'number' then
         state.StaleDataTimeout = state.Settings['StaleDataTimeout']
-        if state.StaleDataTimeout < 10 then
-            printMsg('StaleDataTimeout %s is below the 10 second minimum, using 10', state.StaleDataTimeout)
-            state.StaleDataTimeout = 10
+        if state.StaleDataTimeout < 15 then
+            printMsg('StaleDataTimeout %s is below the 15 second minimum, using 15', state.StaleDataTimeout)
+            state.StaleDataTimeout = 15
         end
     end
     if state.Settings['AcceptCommands'] == nil then state.Settings['AcceptCommands'] = true end
@@ -171,7 +170,14 @@ local function ValidateSettings()
     for columnName,columnSettings in pairs(state.Settings['Columns']) do
         local column = Column(columnSettings)
         column['Name'] = columnName
-        valid = column:validate() and valid
+        if columnName ~= 'Name' and column.Thresholds and (type(column.Thresholds) ~= 'table' or not column:validateThresholds()) then
+            printErr('[Column %s] Ignoring its \'Thresholds\'', columnName)
+            column.Thresholds = nil
+        end
+        local columnValid = column:validate()
+        valid = columnValid and valid
+        local emptyMessage = columnValid and column:emptyMessage()
+        if emptyMessage then printErr('[Column %s] %s', columnName, emptyMessage) end
         state.Settings['Columns'][columnName] = column
     end
     if not state.Settings['Columns']['Name'] then
@@ -215,6 +221,13 @@ settings.LoadSettings = function(arg)
     local oldSettingsPath = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, arg[1] or characterFile)
     local defaultSettingsPath = string.format('%s/%s/settings/%s', mq.luaDir, FOLDER, 'boxhud-settings.lua')
 
+    local oldPath = settingsPath..'.old'
+    if utils.IsLocked(settingsPath) or utils.IsLocked(oldPath)
+        or not utils.FileExists(settingsPath) and utils.FileExists(oldPath) and not os.rename(oldPath, settingsPath) then
+        printErr('Could not read config/%s or its .old copy. Close any program using them, then start BoxHUD again', settingsFile)
+        mq.exit()
+        return false
+    end
     if utils.FileExists(settingsPath) then
         printMsg('Loading settings from file: %s', settingsFile)
         state.Settings = LoadFile(settingsPath)
@@ -252,13 +265,26 @@ end
 
 settings.SaveSettings = function()
     local settingsPath = string.format('%s/%s', mq.configDir, settingsFile)
-    mq.pickle(settingsPath, state.Settings)
+    local newPath, oldPath = settingsPath..'.new', settingsPath..'.old'
     comms.propertiesChanged()
-    if not utils.IsWritable(settingsPath) then
-        printErr('Could not write config/%s, changes will be lost when BoxHUD ends', settingsFile)
-        return false
+    if not utils.FileExists(settingsPath) or utils.IsWritable(settingsPath) then
+        os.remove(newPath)
+        mq.pickle(newPath, state.Settings)
+        if utils.LoadTable(newPath) then
+            if utils.FileExists(settingsPath) then
+                os.remove(oldPath)
+                os.rename(settingsPath, oldPath)
+            end
+            if os.rename(newPath, settingsPath) then
+                os.remove(oldPath)
+                return true
+            end
+            os.rename(oldPath, settingsPath)
+        end
+        os.remove(newPath)
     end
-    return true
+    printErr('Could not write config/%s, changes will be lost when BoxHUD ends', settingsFile)
+    return false
 end
 
 local function ImportProperty(newProperties, propName, visited)
@@ -296,7 +322,12 @@ settings.ImportSettings = function(newSettings)
                     local column = Column(columnSettings)
                     column['Name'] = columnName
                     if column:validate() then
-                        state.Settings['Columns'][columnName] = column
+                        local emptyMessage = column:emptyMessage()
+                        if emptyMessage then
+                            printErr('[Column %s] %s Skipping import.', columnName, emptyMessage)
+                        else
+                            state.Settings['Columns'][columnName] = column
+                        end
                     end
                 else
                     printErr('Column \'%s\' already exists, skipping import.', columnName)

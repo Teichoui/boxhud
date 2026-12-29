@@ -4,11 +4,12 @@ local character = support.Character('alice', nil)
 support.state.Settings.Properties = {
     ['Me.ID'] = { Type = 'Observed', },
     ['Me.Type'] = { Type = 'Observed', },
+    SpawnType = { Type = 'Observed', },
 }
-character.ActorValues = { ['Me.ID'] = '', ['Me.Type'] = 'Corpse', }
+character.ActorValues = { ['Me.ID'] = '', ['Me.Type'] = 'Corpse', SpawnType = 'Corpse', }
 character:updateCharacterProperties(100)
 assert(character.SpawnID == 7, 'The local spawn id must stay numeric')
-assert(character.SpawnType == 'PC', 'Target actions must use the local spawn type')
+assert(character.Properties.SpawnType == 'PC', 'Target actions must use the local spawn type')
 assert(character.Properties.BotInZone == true, 'An empty observed Me.ID must not replace the local spawn id')
 character.ActorValues['Me.ID'] = '50'
 character:updateCharacterProperties(101)

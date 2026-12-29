@@ -60,7 +60,7 @@ General tab:
 - Target: name of the target. Only for toons in the same zone
 - Spell/Disc: name of the spell being cast. Melee and hybrid classes show their running disc while they have one
 
-![General tab with an added Group column](images/example-general-tab.png)
+![General tab with an added Group column](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-general-tab.png)
 
 Macros tab:
 - Macro: name of the running macro
@@ -68,27 +68,29 @@ Macros tab:
 - Pause button: sends `/mqp` to the toon
 - End button: sends `/end` to the toon
 
-![Macros tab](images/example-macros-tab.png)
+![Macros tab](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-macros-tab.png)
 
 XP tab:
 - Exp%: current level experience
 - AA Unspent: number of unspent AAs
 
-![XP tab](images/example-xp-tab.png)
+![XP tab](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-xp-tab.png)
 
 The toon names are buttons:
 - Left click brings that toon's game window to the front with `/foreground`
 - Right click opens a menu to target, navigate, invite, refresh or send a command to that toon
 
-![Right click menu](images/example-popup.png)
+![Right click menu](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-popup.png)
 
 Right click a column header to hide columns or size them to fit:
 
-![](images/example-tablemenu.png)
+![Column header menu](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-tablemenu.png)
 
 Drag the headers to rearrange the columns:
 
-![](images/example-tablerearrange.png)
+![Rearranging the columns](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-tablerearrange.png)
+
+Hidden, resized and rearranged columns go back to normal when BoxHUD restarts. To remove or reorder columns for good, edit the tab under Configuration > Tabs.
 
 Finding other toons can take up to five seconds. After that each toon sends only the values that changed, with a full update every 5 seconds. Each toon can use its own settings.
 Rows with no update for 10 seconds are greyed out. In NetBots mode this only applies to toons that also run BoxHUD. Toons that stop sending are removed after `StaleDataTimeout`.
@@ -207,7 +209,7 @@ Each column lists the property or properties which it uses to populate its data.
 More details on each setting can be found in the provided `boxhud-settings.lua`.
 Note that the `Name` column is treated as a special case.
 
-![Adding a column in the Configuration tab](images/example-add-column.png)
+![Adding a column in the Configuration tab](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-add-column.png)
 
 ### Button Columns
 Each button column specifies the command to run on click, for example:
@@ -237,7 +239,7 @@ Each tab includes a name and list of columns to be included in that tab, for exa
 
 A new tab is added to the window you create it from. Edit the other windows to show it there too.
 
-![Adding a tab in the Configuration tab](images/example-add-tab.png)
+![Adding a tab in the Configuration tab](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-add-tab.png)
 
 ## Windows
 Windows include a name and a list of tabs to be shown on the window.
@@ -284,14 +286,14 @@ To sort toons by their EQ group, observe `Group.Leader`, add a column for it, an
 Use **actors** (default) or **netbots**. Actors shows toons running this script on the same server. NetBots shows every connected NetBots toon, but Observed values still need BoxHUD running on that toon. Commands to a toon without BoxHUD are sent with `/dex` if MQ2DanNet is loaded, otherwise with `/bct` if MQ2EQBC is loaded.
 
 ## Window PeerGroup
-Use **all** for every current BoxHUD toon on the server, **zone** for the same zone and instance, or **group** for current group members including yourself. Omitted groups default to **zone**. Legacy `DanNetPeerGroup` is accepted for the default window. A custom DanNet group name is changed to **zone** with a message.
+Use **all** for every current BoxHUD toon on the server, **zone** for the same zone and instance, or **group** for current group members including yourself. Omitted groups default to **zone**. Legacy `DanNetPeerGroup` is used for the `default` window when it has no `PeerGroup`. A custom DanNet group name is changed to **zone** with a message.
 
 ## RefreshInterval
 Configure the main-loop sampling delay in milliseconds. Values outside 50 to 5000 are raised or lowered to fit.
 **Default**: 250 (0.25 seconds)
 
 ## StaleDataTimeout
-Configure the time in seconds before entries without new snapshots are removed. Values below 10 seconds, twice the 5 second full snapshot interval, are raised to 10 so healthy toons are not removed between snapshots.
+Configure the time in seconds before entries without new snapshots are removed. Values below 15 seconds are raised to 15, which leaves time for toons to be greyed out at 10 seconds before they are removed.
 **Default**: 30
 
 ## AcceptCommands

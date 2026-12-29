@@ -82,13 +82,77 @@ assert(save(columnInput, 'Save##newcolumndefault') == 'Enter an action.' and not
 local configPanel = require('classes.config.configurationpanel')('default')
 ImGuiTreeNodeFlags = enum
 ImGui.TreeNodeEx = function(label) return label == 'Properties##default' or label == 'Columns##default' or label == 'Tabs##default' or label == 'Windows##default' end
-ImGui.Selectable = function(label) return label == clicked end
+ImGui.Selectable = function(label, selected) return selected or label == clicked, label == clicked end
 for kind, drawName in pairs({ Property = 'drawPropertiesTreeSelector', Column = 'drawColumnTreeSelector', Tab = 'drawTabTreeSelector', Window = 'drawWindowTreeSelector', }) do
     local edited = require('classes.inputs.' .. kind:lower() .. 'input')()
     edited.EditedName = 'Old'
     configPanel['New' .. kind] = edited
     configPanel.SelectedItemType = 'addnew' .. kind:lower()
+    clicked = nil
+    configPanel[drawName](configPanel)
+    assert(configPanel['New' .. kind] == edited, 'An open edit form must stay open on the next frame')
     clicked = 'Add new ' .. kind:lower() .. '...'
     configPanel[drawName](configPanel)
     assert(configPanel['New' .. kind] ~= edited and not configPanel['New' .. kind].EditedName, 'Add new must replace an open edit form')
 end
+
+clicked = nil
+local function edit(kind, name, newName, button)
+    local input = require('classes.inputs.' .. kind .. 'input')()
+    local existing = kind == 'tab' and require('utils.utils').GetTabByName(name) or state.Settings[kind == 'property' and 'Properties' or kind == 'column' and 'Columns' or 'Windows'][name]
+    input = input['from' .. kind:sub(1, 1):upper() .. kind:sub(2)](input, existing)
+    input.Name, input.EditedName = newName, name
+    return save(input, button)
+end
+state.Settings.Properties.other = build('property', { Name = 'other', Type = 'Observed', DependsOnName = 'hp', DependsOnValue = '1', })
+state.Settings.Properties.linked = build('property', { Name = 'linked', Type = 'Spawn', FromIDProperty = 'hp', })
+state.Settings.Windows.default.Theme = 'Kept'
+assert(edit('property', 'hp', 'health', 'Confirm') == nil and not state.Settings.Properties.hp and state.Settings.Properties.health)
+assert(state.Settings.Columns.HP.Properties.all == 'health' and state.Settings.Properties.other.DependsOnName == 'health' and state.Settings.Properties.linked.FromIDProperty == 'health')
+assert(edit('column', 'HP', 'Health', 'Save##newcolumndefault') == nil and not state.Settings.Columns.HP and state.Settings.Tabs[1].Columns[1] == 'Health')
+local tabCount = #state.Settings.Tabs
+assert(edit('tab', 'General', 'Main', 'Save##newtabdefault') == nil and #state.Settings.Tabs == tabCount and state.Settings.Tabs[1].Name == 'Main')
+assert(table.concat(state.Settings.Windows.default.Tabs, ',') == 'Main', 'A renamed tab must stay in its window')
+local before = state.Settings.Windows.default
+assert(edit('window', 'default', 'Raid', 'Save##newwindowdefault') == nil and not state.Settings.Windows.default)
+assert(state.Settings.Windows.Raid.Name == 'Raid' and state.Settings.Windows.Raid.Theme == 'Kept' and state.Settings.Windows.Raid.Tabs[1] == 'Main')
+assert(before.Name == 'default', 'The window being drawn must keep its name until the frame ends')
+
+state.Settings.Columns.Name = { Name = 'Name', IncludeLevel = true, }
+state.Settings.Properties['Me.Level'] = build('property', { Name = 'Me.Level', Type = 'Observed', })
+assert(edit('property', 'Me.Level', 'Me.AAPoints', 'Confirm'):find('Name includes Level', 1, true) and state.Settings.Properties['Me.Level'])
+
+for _, stale in ipairs({ { 'property', 'health', 'Confirm', state.Settings.Properties, }, { 'column', 'Health', 'Save##newcolumndefault', state.Settings.Columns, },
+    { 'window', 'Raid', 'Save##newwindowdefault', state.Settings.Windows, }, { 'tab', 'Main', 'Save##newtabdefault', }, }) do
+    local kind, name, button, section = unpack(stale)
+    local input = require('classes.inputs.' .. kind .. 'input')()
+    local existing = section and section[name] or state.Settings.Tabs[1]
+    input = input['from' .. kind:sub(1, 1):upper() .. kind:sub(2)](input, existing)
+    input.EditedName, input.Name = 'Gone', 'Gone'
+    assert(save(input, button) == 'This item was renamed or deleted in another window.', kind)
+    assert(not (section and section.Gone) and not require('utils.utils').GetTabByName('Gone'), kind .. ' must not come back under its old name')
+end
+ImGuiInputTextFlags = enum
+ImGui.InputText = function(_, value) return value, false end
+local thresholdInput = require('classes.inputs.columninput')()
+thresholdInput.Name, thresholdInput.Properties, thresholdInput.Thresholds, thresholdInput.ThresholdCount = 'Limits', { { 'all', 'health', }, }, { 'abc', '50', }, 2
+assert(save(thresholdInput, 'Save##newcolumndefault') == 'Thresholds must be numbers.' and not state.Settings.Columns.Limits)
+thresholdInput.Thresholds = { 'nan', }
+assert(save(thresholdInput, 'Save##newcolumndefault') == 'Thresholds must be numbers.')
+thresholdInput.Thresholds = { '-5', '35.5', }
+assert(save(thresholdInput, 'Save##newcolumndefault') == nil and state.Settings.Columns.Limits.Thresholds[2] == 35.5)
+
+state.IsUsingNetBots, state.NetBotsCheckPending = false, false
+local duplicate = require('classes.inputs.propertyinput')()
+duplicate.Name, duplicate.Type = 'health', 2
+assert(save(duplicate, 'Confirm') == 'That name is already used.' and not state.IsUsingNetBots and not state.NetBotsCheckPending, 'A refused property must not load the NetBots plugins')
+
+local buttons = {}
+ImGui.SmallButton = function(label) table.insert(buttons, label) return false end
+state.Settings.Properties['Me.Class'] = build('property', { Name = 'Me.Class', Type = 'Observed', })
+state.ClassVar = 'Me.Class'
+state.Settings.Properties['Me.Class']:draw(panel)
+assert(#buttons == 0, 'The class property in use must not be deletable')
+state.ClassVar = 'Me.Class.ShortName'
+state.Settings.Properties['Me.Class']:draw(panel)
+assert(#buttons == 2)

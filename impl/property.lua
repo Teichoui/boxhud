@@ -6,6 +6,24 @@ local helpers = require 'utils.uihelpers'
 local state = require 'state'
 local settings = require 'settings.settings'
 
+local function isNameLevel(propertyName)
+    local nameColumn = state.Settings['Columns']['Name']
+    return nameColumn and nameColumn.IncludeLevel and (propertyName == 'Me.Level' or propertyName == 'Level')
+end
+
+local function renameProperty(oldName, newName)
+    for _, column in pairs(state.Settings['Columns']) do
+        for propKey, propName in pairs(column['Properties'] or {}) do
+            if propName == oldName then column['Properties'][propKey] = newName end
+        end
+    end
+    for _, property in pairs(state.Settings['Properties']) do
+        if property['DependsOnName'] == oldName then property['DependsOnName'] = newName end
+        if property['FromIDProperty'] == oldName then property['FromIDProperty'] = newName end
+    end
+    state.Settings['Properties'][oldName] = nil
+end
+
 function PropertyInput:toProperty()
     local property = Property({})
     property['Name'] = self.Name
@@ -77,7 +95,7 @@ function PropertyInput:draw(width, configPanel)
     self.Type = ImGui.RadioButton("NetBots", self.Type, 2)
     ImGui.SameLine()
     self.Type = ImGui.RadioButton("Spawn", self.Type, 3)
-    
+
     self.Name = helpers.DrawLabelAndTextInput('Name(*): ', '##newpropname', self.Name, 'The data member this property should display. Examples:\nObserved: \'Me.PctHPs\'\nNetBots: \'PctHPs\'\nSpawn: \'Distance3D\'\n')
     self.Name = self.Name:gsub('^${','')
     self.Name = self.Name:gsub('}$','')
@@ -112,13 +130,20 @@ function PropertyInput:draw(width, configPanel)
         ImGui.BeginDisabled(not warningReady)
         if ImGui.Button('Confirm') and warningReady then
             local property = self:toProperty()
+            local renamed = self.EditedName and self.Name ~= self.EditedName
             local ok = false
-            ok, self.Message = property:validate()
-            if ok and self.Name ~= self.EditedName and state.Settings['Properties'][self.Name] then
-                ok, self.Message = false, 'That name is already used.'
+            if self.Name ~= self.EditedName and state.Settings['Properties'][self.Name] then
+                self.Message = 'That name is already used.'
+            elseif self.EditedName and not state.Settings['Properties'][self.EditedName] then
+                self.Message = 'This item was renamed or deleted in another window.'
+            elseif renamed and isNameLevel(self.EditedName) then
+                self.Message = 'Turn off Name includes Level before renaming this property.'
+            else
+                ok, self.Message = property:validate()
             end
             if ok then
                 state.Settings['Properties'][self.Name] = property
+                if renamed then renameProperty(self.EditedName, self.Name) end
                 settings.SaveSettings()
                 configPanel:clearSelection()
             else
@@ -177,8 +202,7 @@ function Property:references(draw)
             end
         end
     end
-    local nameColumn = state.Settings['Columns']['Name']
-    if nameColumn and nameColumn.IncludeLevel and (self.Name == 'Me.Level' or self.Name == 'Level') then
+    if isNameLevel(self.Name) then
         refFound = true
         if draw then
             helpers.DrawReferenceText('Display Settings: ', 'Name includes Level', nil, nil)
@@ -190,7 +214,7 @@ end
 function Property:draw(configPanel)
     ImGui.TextColored(1, 0, 1, 1, self.Name)
     ImGui.Separator()
-    if self.Name ~= 'Me.Class.ShortName' then
+    if self.Name ~= 'Me.Class.ShortName' and self.Name ~= state.ClassVar then
         if ImGui.SmallButton('Edit##'..self.Name) then
             configPanel.NewProperty = PropertyInput:fromProperty(self)
             configPanel.NewProperty.EditedName = self.Name

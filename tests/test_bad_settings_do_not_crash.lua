@@ -3,13 +3,13 @@ local messages = {}
 package.preload['mq'] = function()
     return {
         TLO = { EverQuest = { Server = function() return 'Test' end, }, },
-        luaDir = 'lua', configDir = 'config', exit = function() end,
+        luaDir = 'lua', configDir = 'config', exit = function() end, gettime = function() return 1 end,
     }
 end
 package.preload['mq.icons'] = function() return {} end
 package.preload['actors'] = function() return {} end
 printf = function(text, ...) table.insert(messages, string.format(text, ...)) end
-local enum = setmetatable({}, { __index = function(_, name) return type(name) == 'string' and 1 or nil end, })
+local enum = setmetatable({ COUNT = 40, }, { __index = function(_, name) return type(name) == 'string' and name ~= 'Missing' and 1 or nil end, })
 ImGuiCol, ImGuiStyleVar, ImGuiInputTextFlags = enum, enum, enum
 ImVec4 = function(...)
     assert(select('#', ...) == 4 and type(select(4, ...)) == 'number', 'MQ only binds ImVec4 with no values or four numbers')
@@ -26,9 +26,11 @@ local good = { Name = 'Good', Color = { [0] = { PropertyName = 'Text', Color = {
 configuration = { Theme = {
     good, { Name = 'NamedKeys', Color = { Text = { PropertyName = 'Text', Color = { 1, 0, 0, }, }, }, }, { Name = 'BadAlpha', Color = { [0] = { Color = { 1, 1, 1, 'x', }, }, }, }, { Name = 'NoColor', }, 5, { Name = 'BadColor', Color = { [0] = {}, }, }, { Name = 'BadId', Color = { Text = { Color = { 1, 1, 1, 1, }, }, }, },
     { Name = 'BadStyle', Color = {}, Style = { [0] = { X = 1, }, }, }, { Name = 'BadSize', Color = {}, Style = { [0] = { Size = 'x', }, }, },
+    { Name = 'BadColorNumber', Color = { [99] = { PropertyName = 'Missing', Color = { 1, 1, 1, 1, }, }, }, }, { Name = 'CountColor', Color = { [0] = { PropertyName = 'COUNT', Color = { 1, 1, 1, }, }, }, }, { Name = 'BadStyleNumber', Color = {}, Style = { [40] = { Size = 1, }, }, },
+    { Name = 'SizeForXY', Color = {}, Style = { [1] = { Size = 1, }, }, }, { Name = 'XYForSize', Color = {}, Style = { [0] = { X = 1, Y = 1, }, }, },
 }, }
 local themes = utils.loadTheme().Theme
-assert(themes[1] == good and themes[2] and #utils.TableKeys(themes) == 2 and #messages == 7, 'Themes that are not valid must be left out with a message')
+assert(themes[1] == good and themes[2] and #utils.TableKeys(themes) == 2 and #messages == 12, 'Themes that are not valid must be left out with a message')
 
 require('impl.window')
 assert(require('classes.config.window')({ Name = 'default', Theme = 'NamedKeys', }):drawTheme() == 1, 'A color without alpha must draw')
@@ -64,3 +66,15 @@ local level = state.Settings.Properties['Me.Level']
 assert(not level:references(false))
 state.Settings.Columns.Name.IncludeLevel = true
 assert(level:references(false), 'Me.Level must count as used while Name includes Level is on')
+
+for _, thresholds in ipairs({ { nil, 70, }, { 35, 'x', }, { 70, 35, }, { low = 35, }, { 1, 2, 3, }, 35, }) do
+    valid, output = load({ Properties = { hp = { Type = 'Observed', }, }, Columns = { HP = { Properties = { all = 'hp', }, Thresholds = thresholds, }, }, })
+    assert(valid and not state.Settings.Columns.HP.Thresholds and output:find('Ignoring its', 1, true), 'Bad thresholds must be ignored with a message')
+end
+valid, output = load({ Columns = { Empty = { Properties = {}, }, Button = { Type = 'button', Action = '', }, }, })
+assert(valid and output:find('[Column Empty] Add at least one property.', 1, true) and output:find('[Column Button] Enter an action.', 1, true), 'Empty columns must print a message without stopping BoxHUD')
+assert(not output:find('No windows', 1, true))
+settings.ImportSettings({ Columns = { Second = { selected = true, Properties = {}, }, Press = { selected = true, Type = 'button', Action = '', }, }, })
+assert(not state.Settings.Columns.Second and not state.Settings.Columns.Press, 'Empty columns must not be imported')
+assert(load({ DanNetPeerGroup = 'all', Windows = { default = {}, Other = {}, }, }))
+assert(state.Settings.Windows.default.PeerGroup == 'all' and state.Settings.Windows.Other.PeerGroup == 'zone')

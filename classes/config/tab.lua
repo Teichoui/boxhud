@@ -19,7 +19,7 @@ function Tab:validate()
     end
     if self.Columns then
         if type(self.Columns) == 'table' then
-            for columnIdx,column in ipairs(self.Columns) do
+            for _,column in ipairs(self.Columns) do
                 if type(column) == 'string' and string.len(column) > 0 then
                     if not state.Settings['Columns'][column] then
                         message = string.format('Tab references a column which does not exist. Column=%s', column)

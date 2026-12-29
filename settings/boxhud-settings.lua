@@ -5,25 +5,25 @@ Default settings for BoxHUD, copied to the MQ config folder for each toon.
                           - actors
                           - netbots
 
-- DanNetPeerGroup:      Toon group for the default window when the file has no Windows. Options:
+- DanNetPeerGroup:      Toon group for the default window when it has no PeerGroup. Options:
                           - all: All BoxHUD toons on this server
                           - zone: The current zone and instance
                           - group: Current group members, including yourself
-                        
+
 - RefreshInterval:      Milliseconds between readings, from 50 to 5000 (separate from ImGui refresh rate)
 
 - StaleDataTimeout:     Number of seconds before removing stale observed data.
                         This applies to toons which have stopped sending data (camped, crashed, etc.)
-                        Minimum 10, twice the 5 second full snapshot interval; smaller values are raised to 10.
+                        Minimum 15, which leaves time to grey toons out at 10 seconds; smaller values are raised to 15.
 
 - AcceptCommands:       Set to false to refuse commands from other toons. Defaults to true.
 
-- Tabs:                 Describe the input to each tab to be displayed. 
+- Tabs:                 Describe the input to each tab to be displayed.
                         Properties:
                           - Name: (string)        Name of the tab
                           - Columns: (table)      Columns to display on the tab
 
-- Columns:              Describe the input to each column to be displayed. 
+- Columns:              Describe the input to each column to be displayed.
                         Each tab lists the names of the columns it shows.
                         Properties:
                           - Name: (string)        Name of the column
@@ -44,7 +44,7 @@ Default settings for BoxHUD, copied to the MQ config folder for each toon.
                                                   match or the value is blank
                           - Mappings: (table)     Map one value to another. For example, Macro.Paused
                                                   returns TRUE or FALSE, so this could be used to map
-                                                  those to PAUSED and "". 
+                                                  those to PAUSED and "".
                           - Thresholds: (array)   1 threshold value for red/green coloring, or
                                                   2 threshold values for red/yellow/green coloring
                           - Percentage: (boolean) Is the property value a percentage
@@ -97,50 +97,50 @@ return {
     AcceptCommands = true,
     -- Columns available to the tabs below
     Columns = {
-        ['Name'] = { 
+        ['Name'] = {
             Type='property',
-            Properties=nil, 
-            Thresholds=nil, 
-            Percentage=false, 
+            Properties=nil,
+            Thresholds=nil,
+            Percentage=false,
             InZone=false
         },
         ['HP%'] = {
             Type='property',
-            Properties={all='Me.PctHPs'}, 
-            Thresholds={35,70}, 
-            Percentage=true, 
+            Properties={all='Me.PctHPs'},
+            Thresholds={35,70},
+            Percentage=true,
             Ascending=true,
             InZone=false
         },
         ['MP%'] = {
             Type='property',
-            Properties={all='Me.PctMana'}, 
-            Thresholds={35,70}, 
-            Percentage=true, 
+            Properties={all='Me.PctMana'},
+            Thresholds={35,70},
+            Percentage=true,
             Ascending=true,
             InZone=false
         },
         ['EP%'] = {
             Type='property',
-            Properties={all='Me.PctEndurance'}, 
-            Thresholds={35,70}, 
+            Properties={all='Me.PctEndurance'},
+            Thresholds={35,70},
             Percentage=true,
             Ascending=true,
             InZone=false
         },
         ['Distance'] = {
             Type='property',
-            Properties={all='Distance3D'}, 
-            Thresholds={100,200}, 
-            Percentage=false, 
+            Properties={all='Distance3D'},
+            Thresholds={100,200},
+            Percentage=false,
             Ascending=false,
             InZone=true
         },
         ['Target'] = {
             Type='property',
-            Properties={all='Target.CleanName'}, 
-            Thresholds=nil, 
-            Percentage=false, 
+            Properties={all='Target.CleanName'},
+            Thresholds=nil,
+            Percentage=false,
             InZone=true
         },
         ['Spell/Disc'] = {
@@ -148,9 +148,9 @@ return {
             Properties={
                 all='Me.Casting.Name',
                 melee='Me.ActiveDisc.Name'
-            }, 
-            Thresholds=nil, 
-            Percentage=false, 
+            },
+            Thresholds=nil,
+            Percentage=false,
             InZone=false
         },
         ['Macro'] = {
@@ -244,27 +244,27 @@ return {
             Type='property',
             Properties={
                 all='Me.CombatState'
-            }, 
-            Thresholds=nil, 
-            Percentage=false, 
+            },
+            Thresholds=nil,
+            Percentage=false,
             InZone=false
         },
         ['Junk Drink'] = {
             Type='property',
             Properties={
                 all='FindItemCount[=Water Flask]'
-            }, 
-            Thresholds=nil, 
-            Percentage=false, 
+            },
+            Thresholds=nil,
+            Percentage=false,
             InZone=false
         },
         ['IVU'] = {
             Type='property',
             Properties={
                 all='Me.Invis[UNDEAD]'
-            }, 
-            Thresholds=nil, 
-            Percentage=false, 
+            },
+            Thresholds=nil,
+            Percentage=false,
             InZone=false
         },
         -- NetBots example columns
@@ -272,27 +272,27 @@ return {
             Type='property',
             Properties={
                 all='InZone'
-            }, 
-            Thresholds=nil, 
-            Percentage=false, 
+            },
+            Thresholds=nil,
+            Percentage=false,
             InZone=false
         },
         ['Casting'] = {
             Type='property',
             Properties={
                 all='Casting'
-            }, 
-            Thresholds=nil, 
-            Percentage=false, 
+            },
+            Thresholds=nil,
+            Percentage=false,
             InZone=false
         },
         ['Invis'] = {
             Type='property',
             Properties={
                 all='Invis'
-            }, 
-            Thresholds=nil, 
-            Percentage=false, 
+            },
+            Thresholds=nil,
+            Percentage=false,
             InZone=false
         }
         --]]

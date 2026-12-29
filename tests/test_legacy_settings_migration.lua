@@ -26,7 +26,7 @@ package.preload['mq'] = function()
         luaDir = 'lua',
         configDir = 'config',
         exit = function() error('Unexpected mq.exit') end,
-        pickle = function(path, value) pickledPath = path pickled = value end,
+        pickle = function(path, value) pickledPath = path pickled = value files[path] = true end,
     }
 end
 package.preload['actors'] = function() return {} end
@@ -44,6 +44,7 @@ package.preload['utils.utils'] = function()
         LoadTable = function(path) return loadfile(path)() end,
         IsColor = function() return false end,
         IsWritable = function() return true end,
+        IsLocked = function() return false end,
         NamedTables = function(values) return values end,
         FileExists = function(path) return files[path] or false end,
         CopyFile = function(source, destination)
@@ -61,6 +62,11 @@ end
 os.remove = function(path)
     table.insert(deletedPaths, path)
     files[path] = nil
+end
+os.rename = function(source, destination)
+    if not files[source] or files[destination] then return nil end
+    files[source], files[destination] = nil, true
+    return true
 end
 loadfile = function(path)
     assert(files[path], 'Load target must exist')
@@ -85,6 +91,7 @@ settings.SaveSettings()
 assert(pickled.PeerSource == 'dannet', 'Saving must keep the PeerSource the file had')
 files = { ['config/boxhud-settings-alice.lua'] = true, }
 copiedPaths = {}
+deletedPaths = {}
 settings.LoadSettings({})
 assert(#copiedPaths == 1 and copiedPaths[1][1] == 'config/boxhud-settings-alice.lua' and copiedPaths[1][2] == 'config/boxhud-settings-test-alice.lua',
     'Settings saved under the character name alone must be copied to the server and character name')
@@ -109,7 +116,7 @@ settings.LoadSettings({})
 assert(loadedPath == 'config/boxhud-settings-alice.lua' and errors == 1,
     'A failed copy of the character-only settings file must report an error and load the character-only file')
 settings.SaveSettings()
-assert(pickledPath == 'config/boxhud-settings-alice.lua', 'After a failed copy, saving must update the character-only settings file that was loaded')
+assert(pickledPath == 'config/boxhud-settings-alice.lua.new' and files['config/boxhud-settings-alice.lua'], 'After a failed copy, saving must update the character-only settings file that was loaded')
 files = { ['lua/boxhud/settings/boxhud-settings-alice.lua'] = true, }
 loadedPath = nil
 errors = 0
@@ -117,7 +124,7 @@ settings.LoadSettings({})
 assert(loadedPath == 'lua/boxhud/settings/boxhud-settings-alice.lua' and errors == 1,
     'A failed copy of legacy settings must report an error and load the legacy file')
 settings.SaveSettings()
-assert(pickledPath == 'config/boxhud-settings-test-alice.lua', 'After a failed legacy copy, saving must target the config directory')
+assert(pickledPath == 'config/boxhud-settings-test-alice.lua.new' and files['config/boxhud-settings-test-alice.lua'], 'After a failed legacy copy, saving must target the config directory')
 files = { ['lua/boxhud/settings/boxhud-settings.lua'] = true, }
 package.preload['boxhud.settings.boxhud-settings'] = function() return configuration end
 errors = 0

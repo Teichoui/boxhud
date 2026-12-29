@@ -38,7 +38,7 @@ require 'ImGui'
 local PackageMan = require('mq.PackageMan')
 local lfs = PackageMan.Require('luafilesystem', 'lfs')
 if not lfs then
-    print('\arError loading LuaFileSystem dependency, ending script\ax')
+    printf('\at[\ayBOXHUD\at] \arError loading LuaFileSystem dependency, ending script')
     mq.exit()
 end
 
@@ -115,7 +115,7 @@ local HUDGUI = function()
                     else
                         if window.AutoScaleHeight then
                             local currentSize = ImGui.GetWindowWidth()
-                            local height = math.max(160, 25*(#state.WindowStates[window.Name].Toons or 0)+40)
+                            local height = math.max(160, 25*#state.WindowStates[window.Name].Toons+40)
                             ImGui.SetWindowSize(currentSize, height)
                         end
                         window.size = {w=curWidth, h=curHeight}

@@ -8,6 +8,15 @@ local classes = {'all', 'melee', 'caster', 'hybrids', 'ranged', 'ber', 'brd',
         'bst', 'clr', 'dru', 'enc', 'mag', 'mnk', 'nec', 'pal', 'shd', 'rng',
         'rog', 'shm', 'war', 'wiz'}
 
+local function renameColumn(oldName, newName)
+    for _, tab in ipairs(state.Settings['Tabs']) do
+        for columnIdx, columnName in ipairs(tab['Columns']) do
+            if columnName == oldName then tab['Columns'][columnIdx] = newName end
+        end
+    end
+    state.Settings['Columns'][oldName] = nil
+end
+
 function ColumnInput:toColumn()
     local column = Column({Name=self.Name,Type='property'})
     if self.Type == 1 then
@@ -28,7 +37,7 @@ function ColumnInput:toColumn()
         if self.ThresholdCount > 0 then
             column['Thresholds']={}
         end
-        -- skip blank or non-numeric rows so the list has no holes
+        -- skip blank rows so the list has no holes
         local thresholdIdx = 0
         for _, threshold in ipairs(self.Thresholds) do
             local value = tonumber(threshold)
@@ -106,7 +115,7 @@ function ColumnInput:draw(width, configPanel)
         ImGui.Text('Properties(*): ')
         ImGui.SameLine()
         helpers.HelpMarker('The property values which will be displayed in this column. The column can display different properties for different classes.')
-        for propIdx, propName in ipairs(self.Properties) do
+        for propIdx, _ in ipairs(self.Properties) do
             if self.Properties[propIdx] ~= nil then
                 ImGui.PushItemWidth(80)
                 self.Properties[propIdx][1] = helpers.DrawComboBox("##colpropcombo1"..propIdx, self.Properties[propIdx][1], classes, false)
@@ -131,7 +140,7 @@ function ColumnInput:draw(width, configPanel)
             self.PropertyCount = self.PropertyCount + 1
             self.Properties[self.PropertyCount] = {[1]='',[2]=''}
         end
-        
+
         ImGui.Text('Mappings: ')
         ImGui.SameLine()
         helpers.HelpMarker('Optional. Define mappings from raw property values to values that should be displayed.\nExample: Map \'TRUE\' to \'Paused\' for \'Macro.Paused\'.')
@@ -210,13 +219,16 @@ function ColumnInput:draw(width, configPanel)
         if ok and self.Name ~= self.EditedName and state.Settings['Columns'][self.Name] then
             ok, self.Message = false, 'That name is already used.'
         end
+        if self.EditedName and not state.Settings['Columns'][self.EditedName] then
+            ok, self.Message = false, 'This item was renamed or deleted in another window.'
+        end
         if self.Name == 'Name' then
             ok, self.Message = false, 'Name is reserved for the built-in column.'
         end
-        if self.Type == 1 and #self.Properties == 0 then
-            ok, self.Message = false, 'Add at least one property.'
-        elseif self.Type == 2 and self.Action == '' then
-            ok, self.Message = false, 'Enter an action.'
+        local emptyMessage = column:emptyMessage()
+        if emptyMessage then ok, self.Message = false, emptyMessage end
+        for _, threshold in ipairs(self.Type == 1 and self.Thresholds or {}) do
+            if threshold ~= '' and not threshold:find('^%s*-?%d*%.?%d+%s*$') then ok, self.Message = false, 'Thresholds must be numbers.' end
         end
         local usedClasses = {}
         for _, row in ipairs(self.Type == 1 and self.Properties or {}) do
@@ -229,6 +241,7 @@ function ColumnInput:draw(width, configPanel)
         end
         if ok then
             state.Settings['Columns'][self.Name] = column
+            if self.EditedName and self.Name ~= self.EditedName then renameColumn(self.EditedName, self.Name) end
             settings.SaveSettings()
             configPanel:clearSelection()
         else
@@ -281,7 +294,7 @@ function Column:draw(configPanel)
         end
     end
     helpers.DrawLabelAndTextValue('Type: ', self.Type)
-    
+
     if self.Type == 'property' then
         ImGui.Text('Properties: ')
         if self.Properties then

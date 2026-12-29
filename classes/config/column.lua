@@ -57,25 +57,21 @@ end
 
 function Column:validateThresholds()
     local message = nil
-    if #self.Thresholds > 2 then
+    local low, high = self.Thresholds[1], self.Thresholds[2]
+    local count = #utils.TableKeys(self.Thresholds)
+    if count > 2 then
         message = 'Column \'Thresholds\' may contain either 1 or 2 number values, no more'
-        printErr('[Column %s] %s', self.Name, message)
-        return false, message
-    else
-        for thresholdIdx, value in ipairs(self.Thresholds) do
-            if type(value) ~= 'number' then
-                message = 'Column \'Thresholds\' values must be numbers in ascending order'
-                printErr('[Column %s] %s', self.Name, message)
-                return false, message
-            end
-            if thresholdIdx == 2 and value < self.Thresholds[1] then
-                message = 'Column \'Thresholds\' values must be numbers in ascending order'
-                printErr('[Column %s] %s', self.Name, message)
-                return false, message
-            end
-        end
+    elseif count > 0 and type(low) ~= 'number' or count == 2 and (type(high) ~= 'number' or high < low) then
+        message = 'Column \'Thresholds\' values must be numbers in ascending order'
     end
-    return true, message
+    if message then printErr('[Column %s] %s', self.Name, message) end
+    return message == nil, message
+end
+
+function Column:emptyMessage()
+    if self.Type == 'button' and self.Action == '' then return 'Enter an action.' end
+    if self.Type == 'property' and self.Properties and not next(self.Properties) then return 'Add at least one property.' end
+    return nil
 end
 
 function Column:validate()
@@ -124,7 +120,7 @@ function Column:validate()
                 end
             end
         end
-        if self.Thresholds then 
+        if self.Thresholds then
             if type(self.Thresholds) ~= 'table' then
                 message = 'Column \'Thresholds\' must be a table'
                 printErr('[Column %s] %s', self.Name, message)

@@ -45,7 +45,7 @@ function Property:validate()
             end
             if self.DependsOnName and not state.Settings['Properties'][self.DependsOnName] then
                 message = string.format(
-                        '[Properties %s] \'DependsOnName\' must refer to another observed property name. DependsOnName=%s', 
+                        '[Properties %s] \'DependsOnName\' must refer to another observed property name. DependsOnName=%s',
                         self.Name, self.DependsOnName)
                 printErr('%s', message)
                 return false, message

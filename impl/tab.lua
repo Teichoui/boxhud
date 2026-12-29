@@ -5,6 +5,14 @@ local state = require 'state'
 local settings = require 'settings.settings'
 local utils = require 'utils.utils'
 
+local function renameTab(oldName, newName)
+    for _, window in pairs(state.Settings['Windows']) do
+        for tabIdx, tabName in ipairs(window['Tabs']) do
+            if tabName == oldName then window['Tabs'][tabIdx] = newName end
+        end
+    end
+end
+
 function TabInput:toTab()
     local tab = Tab({})
     tab.Name = self.Name
@@ -33,7 +41,7 @@ function TabInput:draw(width, configPanel)
     ImGui.Text('Columns: ')
     ImGui.SameLine()
     helpers.HelpMarker('The list of columns which will be displayed in the tab.')
-    for columnIdx, columnName in ipairs(self.Columns) do 
+    for columnIdx, _ in ipairs(self.Columns) do
         if self.Columns[columnIdx] ~= nil then
             ImGui.BeginGroup()
             self.Columns[columnIdx] = helpers.DrawComboBox("##columncombo"..columnIdx, self.Columns[columnIdx], state.Settings['Columns'], true)
@@ -76,11 +84,15 @@ function TabInput:draw(width, configPanel)
         if ok and self.Name ~= self.EditedName and utils.GetTabByName(self.Name) then
             ok, self.Message = false, 'That name is already used.'
         end
+        if self.EditedName and not utils.GetTabByName(self.EditedName) then
+            ok, self.Message = false, 'This item was renamed or deleted in another window.'
+        end
         if ok then
             local foundExisting = false
-            for tabIdx,existingTab in ipairs(state.Settings['Tabs']) do
-                if existingTab['Name'] == self.Name then
+            for _,existingTab in ipairs(state.Settings['Tabs']) do
+                if existingTab['Name'] == (self.EditedName or self.Name) then
                     -- replace existing tab
+                    existingTab['Name'] = self.Name
                     existingTab['Columns'] = self.Columns
                     foundExisting = true
                 end
@@ -88,6 +100,7 @@ function TabInput:draw(width, configPanel)
             if not foundExisting then
                 table.insert(state.Settings['Tabs'], tab)
             end
+            if self.EditedName and self.Name ~= self.EditedName then renameTab(self.EditedName, self.Name) end
             if (state.PeerSource == 'netbots' or not foundExisting) and not tab:references(false) then
                 table.insert(state.Settings['Windows'][configPanel.Name].Tabs, tab.Name)
             end

@@ -19,6 +19,7 @@ package.preload['utils.utils'] = function()
         LoadTable = function(path) return loadfile(path)() end,
         IsColor = function() return false end,
         IsWritable = function() return true end,
+        IsLocked = function() return false end,
         NamedTables = function(values) return values end,
         FileExists = function(path) return path == 'config/boxhud-settings-test-alice.lua' end,
         CopyFile = function() error('Existing settings must not be copied') end,
@@ -30,7 +31,7 @@ printErr = function() end
 local settings = require('settings.settings')
 require('state').MyName = 'Alice'
 local state = require('state')
-for _, case in ipairs({ { 3, 10, true, }, { 10, 10, false, }, { 20, 20, false, }, }) do
+for _, case in ipairs({ { 3, 15, true, }, { 10, 15, true, }, { 15, 15, false, }, { 20, 20, false, }, }) do
     configuration = { StaleDataTimeout = case[1], Properties = {}, Columns = {}, Tabs = {}, }
     messages = {}
     settings.LoadSettings({})

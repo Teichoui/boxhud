@@ -21,11 +21,11 @@ local function formatInt(number)
 
     local _, _, minus, int, fraction = tostring(number):find('([-]?)(%d+)([.]?%d*)')
     if not int then return tostring(number) end
-  
+
     -- reverse the int-string and append a comma to all blocks of 3 digits
     int = int:reverse():gsub("(%d%d%d)", "%1,")
-  
-    -- reverse the int-string back remove an optional comma and put the 
+
+    -- reverse the int-string back remove an optional comma and put the
     -- optional minus and fractional part back
     return minus .. int:reverse():gsub("^,", "") .. fraction
 end
@@ -83,7 +83,7 @@ local function SetText(value, thresholds, ascending, percentage, colColor, prett
         if prettify then value = formatInt(value) end
         -- right align number values
         if percentage then value = value..'%' end
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetColumnWidth() - ImGui.CalcTextSize(tostring(value)) 
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetColumnWidth() - ImGui.CalcTextSize(tostring(value))
             - ImGui.GetScrollX())
     end
     ImGui.Text(value)
@@ -100,9 +100,9 @@ end
 function Character:drawTargetButton(label)
     if ImGui.SmallButton(label) then
         ImGui.CloseCurrentPopup()
-        if self.SpawnType == 'PC' then
+        if self.Properties.SpawnType == 'PC' then
             comms.queueCommand('/mqt pc ='..self.Name)
-        elseif self.SpawnType == 'Corpse' then
+        elseif self.Properties.SpawnType == 'Corpse' then
             comms.queueCommand('/mqt pccorpse ="'..self.Name..'\'s Corpse"')
         end
     end
@@ -111,9 +111,9 @@ end
 function Character:drawNavToTargetButton(label)
     if ImGui.SmallButton(label) then
         ImGui.CloseCurrentPopup()
-        if self.SpawnType == 'PC' then
+        if self.Properties.SpawnType == 'PC' then
             comms.queueCommand('/nav spawn pc ='..self.Name)
-        elseif self.SpawnType == 'Corpse' then
+        elseif self.Properties.SpawnType == 'Corpse' then
             comms.queueCommand('/nav spawn pccorpse ="'..self.Name..'\'s Corpse"')
         end
     end
@@ -273,10 +273,10 @@ function Character:updateCharacterProperties(currTime)
     end
     local spawnId = charSpawnData and tonumber(charSpawnData.ID()) or 0
     self.SpawnID = spawnId
-    self.SpawnType = charSpawnData and charSpawnData.Type()
+    local spawnType = charSpawnData and charSpawnData.Type()
     properties['Me.ID'] = spawnId
     properties['Me.Invis'] = charSpawnData and charSpawnData.Invis()
-    properties['Me.Type'] = self.SpawnType
+    properties['Me.Type'] = spawnType
 
     properties.BotInZone = spawnId > 0 and (not actorZone and not self.ActorSession or actorZone ~= nil and not elsewhere)
     local netBots = utils.getNetBots()
@@ -324,6 +324,7 @@ function Character:updateCharacterProperties(currTime)
 
     local invisTypes = (properties['Me.Invis[1]'] == 'TRUE' and 1 or 0) + (properties['Me.Invis[2]'] == 'TRUE' and 2 or 0)
     if invisTypes > 0 then properties['Me.Invis'] = invisTypes end
+    properties.SpawnType = spawnType
     properties.lastUpdated = self.ActorUpdated and self.ActorUpdated / 1000 or currTime
     self.Stale = self.ActorUpdated ~= nil and currTime * 1000 - self.ActorUpdated > 10000
     if properties[state.ClassVar] and properties[state.ClassVar] ~= '' then
