@@ -37,10 +37,10 @@ To start it by itself, add that line to the MQ `ingame.cfg` file, or to the `ser
 
 | Command | What it does |
 | --- | --- |
-| `/boxhud` | Toggle the HUD. If you closed a window with its X, this brings every window back |
+| `/boxhud` or `/boxhud toggle` | Toggle the HUD. If you closed a window with its X, this brings every window back |
 | `/boxhud help` | List the commands |
 | `/boxhud version` | Show the running version |
-| `/boxhud stop` | End the script and remove this toon from the other HUDs right away |
+| `/boxhud stop` or `/boxhud end` | End the script and remove this toon from the other HUDs right away |
 | `/boxhud admin` | Hide the HUD, or show it again |
 | `/boxhud anon` | Toggle class names instead of toon names, including when another column shows the name of a toon running BoxHUD |
 | `/boxhud reset [name]` | Ask all toons, or one toon, for a full update |
@@ -54,7 +54,7 @@ The older `/bhhelp`, `/bhversion`, `/boxhudend` and `/bhadmin` commands still wo
 The default settings include these columns.
 
 General tab:
-- Name: green in the same zone, red in another zone, and in ( ) when invisible
+- Name: green in the same zone, red in another zone, and in ( ) when invisible. To color IVU and Double Invis names differently, add `Me.Invis[1]` and `Me.Invis[2]` as Observed properties
 - HP%, MP% and EP%: red below 35, yellow from 35, green from 70
 - Distance: green below 100, yellow from 100, red from 200. Only for toons in the same zone
 - Target: name of the target. Only for toons in the same zone
@@ -259,7 +259,7 @@ Windows include a name and a list of tabs to be shown on the window.
 - `zone`: toons in the same zone and instance
 - `group`: current group members, including yourself
 
-Omitted groups default to `zone`. A custom DanNet group name is changed to `zone` with a message. With `PeerSource='netbots'` only one window is supported, and it shows every NetBots toon whatever its `PeerGroup`.
+Omitted groups default to `zone`. The older `DanNetPeerGroup` setting is used for the `default` window when it has no `PeerGroup`. A custom DanNet group name is changed to `zone` with a message. With `PeerSource='netbots'` only one window is supported, and it shows every NetBots toon whatever its `PeerGroup`.
 
 The key, `default` in this example, is used as the window's name.
 
@@ -284,9 +284,6 @@ To sort toons by their EQ group, observe `Group.Leader`, add a column for it, an
 
 ## PeerSource
 Use **actors** (default) or **netbots**. Actors shows toons running this script on the same server. NetBots shows every connected NetBots toon, but Observed values still need BoxHUD running on that toon. Commands to a toon without BoxHUD are sent with `/dex` if MQ2DanNet is loaded, otherwise with `/bct` if MQ2EQBC is loaded.
-
-## Window PeerGroup
-Use **all** for every current BoxHUD toon on the server, **zone** for the same zone and instance, or **group** for current group members including yourself. Omitted groups default to **zone**. Legacy `DanNetPeerGroup` is used for the `default` window when it has no `PeerGroup`. A custom DanNet group name is changed to **zone** with a message.
 
 ## RefreshInterval
 Configure the main-loop sampling delay in milliseconds. Values outside 50 to 5000 are raised or lowered to fit.

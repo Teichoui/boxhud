@@ -32,7 +32,7 @@ window:drawTabs()
 assert(not window.Locked and saves == 2, 'Unlocking a window must be saved')
 
 local builtIn = {}
-state.Settings = { Columns = { Name = builtIn, }, Properties = {}, Windows = {}, Tabs = {}, Colors = {}, }
+state.Settings = { Columns = { Name = builtIn, }, Properties = {}, Windows = {}, Tabs = {}, Colors = { NotInZone = { 1, 0, 0, }, }, }
 local panel = { Name = 'default', clearSelection = function() end, }
 clicked = 'Save##newcolumndefault'
 local input = require('classes.inputs.columninput')()
@@ -46,13 +46,44 @@ input:draw(400, panel)
 assert(state.Settings.Columns.Sit and saves == 3, 'Other columns must still save')
 
 state.Settings.Columns.Name = { IncludeLevel = true, }
-local character = support.Character('alice', 'war')
+local character = support.Character('alice')
+character.ClassName = 'war'
 for _, case in ipairs({ { { ['Me.Level'] = '125', }, 'Alice (125)##alice', }, { { Level = '125.00', }, 'Alice (125)##alice', }, { { ['Me.Level'] = '', }, 'Alice##alice', }, }) do
     character.Properties = case[1]
     shown = {}
     character:drawNameButton()
     assert(shown[1] == case[2], 'Unexpected name: ' .. tostring(shown[1]))
 end
+
+local dragDelta = 5
+ImGui.GetCursorPos = function() return 0, 0 end
+ImGui.IsItemActive = function() return true end
+ImGui.GetMouseDragDelta = function() return dragDelta, 0 end
+for _, value in ipairs({ 5, { x = 5, y = 0, }, }) do
+    dragDelta = value
+    local dragPanel = require('classes.config.configurationpanel')('default')
+    dragPanel:drawSplitter(8, 200, 135)
+    assert(dragPanel.LeftPaneSize == 205, 'The divider must work whether MQ returns two numbers or a position')
+end
+
+require('impl.tab')
+local payload = nil
+local tabForm = require('classes.inputs.tabinput')()
+tabForm.Columns, tabForm.ColumnCount = { 'one', 'two', }, 2
+ImGui.BeginDragDropSource = function() return true end
+ImGui.SetDragDropPayload = function(_, value) payload = payload or value end
+clicked = nil
+tabForm:draw(400, panel)
+assert(payload == 'default|1')
+ImGui.BeginDragDropSource = function() return false end
+local target = 0
+ImGui.BeginDragDropTarget = function() target = target + 1 return target % 2 == 0 end
+for _, case in ipairs({ { 'other|1', 'one,two', }, { 'default|5', 'one,two', }, { 3, 'one,two', }, { 'default|1', 'two,one', }, }) do
+    ImGui.AcceptDragDropPayload = function() return { Data = case[1], } end
+    tabForm:draw(400, panel)
+    assert(table.concat(tabForm.Columns, ',') == case[2] and #tabForm:toTab().Columns == 2, 'Only a column dragged inside the same form may move')
+end
+ImGui.BeginDragDropTarget = function() return false end
 
 local pattern = nil
 local filedialog = require('utils.ImGuiFileDialog')

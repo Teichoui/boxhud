@@ -343,7 +343,7 @@ function ConfigurationPanel:drawImport()
     end
     if not filedialog.isFileSelectorOpen() and filedialog.getFilename() ~= '' then
         self.ImportFileName = filedialog.getFilename()
-        filedialog:resetFilename()
+        filedialog.resetFilename()
         self.importedSettings = nil
     end
     ImGui.Text('Choosing a file runs it to read its settings. Only choose files you trust.')
@@ -360,37 +360,33 @@ function ConfigurationPanel:drawImport()
     end
     if self.importedSettings then
         local flags = bit32.bor(ImGuiTableFlags.RowBg, ImGuiTableFlags.BordersOuter, ImGuiTableFlags.BordersV, ImGuiTableFlags.ScrollY)
-        if self.importedSettings['Properties'] then
-            if ImGui.BeginTable('Import Properties', 2, flags, ImGui.GetContentRegionAvail() - 100, 200, 0.0) then
-                ImGui.TableSetupColumn('Select',        bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 0)
-                ImGui.TableSetupColumn('Property Name', bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 1)
-                ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
-                ImGui.TableHeadersRow()
-                for name, entry in pairs(self.importedSettings['Properties']) do
-                    ImGui.TableNextRow()
-                    ImGui.TableNextColumn()
-                    entry.selected = ImGui.Checkbox('##'..name, entry.selected == true)
-                    ImGui.TableNextColumn()
-                    ImGui.Text(name)
-                end
-                ImGui.EndTable()
+        if ImGui.BeginTable('Import Properties', 2, flags, ImGui.GetContentRegionAvail() - 100, 200, 0.0) then
+            ImGui.TableSetupColumn('Select',        bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 0)
+            ImGui.TableSetupColumn('Property Name', bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 1)
+            ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
+            ImGui.TableHeadersRow()
+            for name, entry in pairs(self.importedSettings['Properties']) do
+                ImGui.TableNextRow()
+                ImGui.TableNextColumn()
+                entry.selected = ImGui.Checkbox('##'..name, entry.selected == true)
+                ImGui.TableNextColumn()
+                ImGui.Text(name)
             end
+            ImGui.EndTable()
         end
-        if self.importedSettings['Columns'] then
-            if ImGui.BeginTable('Import Columns', 2, flags, ImGui.GetContentRegionAvail() - 100, 200, 0.0) then
-                ImGui.TableSetupColumn('Select',        bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 0)
-                ImGui.TableSetupColumn('Column Name', bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 1)
-                ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
-                ImGui.TableHeadersRow()
-                for name, entry in pairs(self.importedSettings['Columns']) do
-                    ImGui.TableNextRow()
-                    ImGui.TableNextColumn()
-                    entry.selected = ImGui.Checkbox('##'..name, entry.selected == true)
-                    ImGui.TableNextColumn()
-                    ImGui.Text(name)
-                end
-                ImGui.EndTable()
+        if ImGui.BeginTable('Import Columns', 2, flags, ImGui.GetContentRegionAvail() - 100, 200, 0.0) then
+            ImGui.TableSetupColumn('Select',        bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 0)
+            ImGui.TableSetupColumn('Column Name', bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, 1)
+            ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
+            ImGui.TableHeadersRow()
+            for name, entry in pairs(self.importedSettings['Columns']) do
+                ImGui.TableNextRow()
+                ImGui.TableNextColumn()
+                entry.selected = ImGui.Checkbox('##'..name, entry.selected == true)
+                ImGui.TableNextColumn()
+                ImGui.Text(name)
             end
+            ImGui.EndTable()
         end
     end
 end
@@ -474,7 +470,8 @@ function ConfigurationPanel:drawSplitter(thickness, size, minSize)
     ImGui.SetItemAllowOverlap()
 
     if ImGui.IsItemActive() then
-        delta = ImGui.GetMouseDragDelta()
+        local dragDelta = ImGui.GetMouseDragDelta()
+        delta = type(dragDelta) == 'number' and dragDelta or dragDelta.x
 
         if delta < minSize - size then
             delta = minSize - size

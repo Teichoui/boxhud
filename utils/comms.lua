@@ -158,7 +158,7 @@ local function receive(message)
         if subscription.lastSequence and data.sequence <= subscription.lastSequence then return end
         local character = state.Characters[name]
         if data.full then
-            character = character or Character(name, nil)
+            character = character or Character(name)
             if character.ActorSession ~= data.session then
                 sessionGeneration = sessionGeneration + 1
                 character.ActorGeneration = sessionGeneration
@@ -255,7 +255,7 @@ function comms.tick()
         lastRequest = now
     end
     local myName = state.MyName:lower()
-    local character = state.Characters[myName] or Character(myName, nil)
+    local character = state.Characters[myName] or Character(myName)
     local sampledValues = {}
     local function readExpression(name)
         if sampledValues[name] == nil then sampledValues[name] = evaluate(name) end
@@ -313,6 +313,9 @@ function comms.tick()
     end
     for _, name in ipairs(utils.TableKeys(superseded)) do
         if superseded[name] and now > superseded[name].untilTime then superseded[name] = nil end
+    end
+    for _, name in ipairs(utils.TableKeys(sessionEnded)) do
+        if now - sessionEnded[name] > state.StaleDataTimeout * 1000 then sessionEnded[name] = nil end
     end
     for _, name in ipairs(utils.TableKeys(state.Characters)) do
         local toon = state.Characters[name]
@@ -379,7 +382,7 @@ function comms.processCommands()
     local commands = state.CommandQueue
     state.CommandQueue = {}
     for _, action in ipairs(commands) do
-        if mq.gettime() - action.queuedAt <= state.StaleDataTimeout * 1000 and (not action.sender or activeSession(action.sender, action.session)) then
+        if mq.gettime() - action.queuedAt <= state.StaleDataTimeout * 1000 and (not action.sender or state.Settings.AcceptCommands ~= false and activeSession(action.sender, action.session)) then
             local command, noParseCount = action.command:gsub('^/[Nn][Oo][Pp][Aa][Rr][Ss][Ee]%s+', '', 1)
             local target = action.character
             if target and sameText(target, state.MyName) then target = nil end

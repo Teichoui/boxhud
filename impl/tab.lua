@@ -16,20 +16,14 @@ end
 function TabInput:toTab()
     local tab = Tab({})
     tab.Name = self.Name
-    tab.Columns = {}
-    for idx,column in ipairs(self.Columns) do
-        tab.Columns[idx] = column
-    end
+    tab.Columns = utils.TableClone(self.Columns)
     return tab
 end
 
 function TabInput:fromTab(tab)
     local input = TabInput()
     input.Name = tab['Name']
-    input.Columns = {}
-    for idx,column in ipairs(tab.Columns) do
-        input.Columns[idx] = column
-    end
+    input.Columns = utils.TableClone(tab.Columns)
     input.ColumnCount = #tab['Columns']
     return input
 end
@@ -47,26 +41,24 @@ function TabInput:draw(width, configPanel)
             self.Columns[columnIdx] = helpers.DrawComboBox("##columncombo"..columnIdx, self.Columns[columnIdx], state.Settings['Columns'], true)
             ImGui.SameLine()
             if ImGui.Button('X##deleteRow'..columnIdx) then
-                local columnIter = columnIdx
-                for columns = columnIdx+1, #self.Columns do
-                    self.Columns[columnIter] = self.Columns[columns]
-                    columnIter = columnIter+1
-                end
-                self.Columns[columnIter] = nil
+                table.remove(self.Columns, columnIdx)
                 self.ColumnCount = self.ColumnCount - 1
             end
             ImGui.EndGroup()
             if ImGui.BeginDragDropSource() then
-                ImGui.SetDragDropPayload("ColumnIdx", columnIdx)
+                ImGui.SetDragDropPayload("ColumnIdx", configPanel.Name..'|'..columnIdx)
                 ImGui.Text(self.Columns[columnIdx])
                 ImGui.EndDragDropSource()
             end
             if ImGui.BeginDragDropTarget() then
                 local payload = ImGui.AcceptDragDropPayload("ColumnIdx")
                 if payload ~= nil then
-                    local num = payload.Data;
+                    local sourceWindow, sourceIdx = tostring(payload.Data):match('^(.*)|(%d+)$')
+                    sourceIdx = tonumber(sourceIdx or 0)
                     -- swap the list entries
-                    self.Columns[num], self.Columns[columnIdx] = self.Columns[columnIdx], self.Columns[num]
+                    if sourceWindow == configPanel.Name and self.Columns[sourceIdx] then
+                        self.Columns[sourceIdx], self.Columns[columnIdx] = self.Columns[columnIdx], self.Columns[sourceIdx]
+                    end
                 end
                 ImGui.EndDragDropTarget()
             end
@@ -93,7 +85,7 @@ function TabInput:draw(width, configPanel)
                 if existingTab['Name'] == (self.EditedName or self.Name) then
                     -- replace existing tab
                     existingTab['Name'] = self.Name
-                    existingTab['Columns'] = self.Columns
+                    existingTab['Columns'] = tab.Columns
                     foundExisting = true
                 end
             end
@@ -146,12 +138,7 @@ function Tab:draw(configPanel)
     ImGui.SameLine()
     if ImGui.SmallButton('Delete##'..self.Name) then
         if state.PeerSource == 'netbots' or not self:references(false) then
-            local tabIter = configPanel.SelectedItem
-            for tabIdx = tabIter+1, #state.Settings['Tabs'] do
-                state.Settings['Tabs'][tabIter] = state.Settings['Tabs'][tabIdx]
-                tabIter = tabIter+1
-            end
-            state.Settings['Tabs'][tabIter] = nil
+            table.remove(state.Settings['Tabs'], configPanel.SelectedItem)
             if state.PeerSource == 'netbots' then
                 local window = state.Settings['Windows'][configPanel.Name]
                 local remainingTabs = {}

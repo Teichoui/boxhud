@@ -23,8 +23,6 @@ end
 
 local function CompareWithSortSpecs(left, right)
     for n = 1, currentSortSpecs.SpecsCount, 1 do
-        -- Here we identify columns using the ColumnUserID value that we ourselves passed to TableSetupColumn()
-        -- We could also choose to identify columns based on their index (sortSpec.ColumnIndex), which is simpler!
         local sortSpec = currentSortSpecs:Specs(n)
         local delta = 0
 
@@ -73,8 +71,6 @@ local function CompareWithSortSpecs(left, right)
         end
     end
 
-    -- Always return a way to differentiate items.
-    -- Your own compare function may want to avoid fallback on implicit sort specs e.g. a Name compare if it wasn't already part of the sort specs.
     return left < right
 end
 
@@ -207,59 +203,16 @@ function Window:drawTabs()
     end
 end
 
-local function TableLength(values)
-    local count = 0
-    for _ in pairs(values) do count = count + 1 end
-    return count
-end
-
 function WindowInput:toWindow()
-    local window  = Window({})
-    window.Name = self.Name
-    window.PeerGroup = self.PeerGroup
-    window.Tabs = {}
-    for idx,tab in ipairs(self.Tabs) do
-        window.Tabs[idx] = tab
-    end
-    if self.pos then
-        window.pos = {x=self.pos.x, y=self.pos.y}
-    end
-    if self.size then
-        window.size = {w=self.size.w, h=self.size.h}
-    end
-    window.Transparency = self.Transparency
-    window.TitleBar = self.TitleBar
-    window.Locked = self.Locked
-    window.SavePos = self.SavePos
-    window.OverrideWindowName = self.OverrideWindowName
-    window.RoundedEdges = self.RoundedEdges
-    window.AutoScaleHeight = self.AutoScaleHeight
-    window.Theme = self.Theme
-    return window
+    return Window({Name=self.Name, PeerGroup=self.PeerGroup, Tabs=utils.TableClone(self.Tabs), SavePos=true})
 end
 
 function WindowInput:fromWindow(window)
     local input = WindowInput()
     input.Name = window.Name
     input.PeerGroup = window.PeerGroup
-    for idx,tab in ipairs(window.Tabs) do
-        input.Tabs[idx] = tab
-    end
-    input.TabCount = #window['Tabs']
-    if window.pos then
-        input.pos = {x=window.pos.x, y=window.pos.y}
-    end
-    if window.size then
-        input.size = {w=window.size.w, h=window.size.h}
-    end
-    input.Transparency = window.Transparency
-    input.TitleBar = window.TitleBar
-    input.Locked = window.Locked
-    input.SavePos = window.SavePos
-    input.OverrideWindowName = window.OverrideWindowName
-    input.RoundedEdges = window.RoundedEdges
-    input.AutoScaleHeight = window.AutoScaleHeight
-    input.Theme = window.Theme
+    input.Tabs = utils.TableClone(window.Tabs)
+    input.TabCount = #window.Tabs
     return input
 end
 
@@ -285,12 +238,7 @@ function WindowInput:draw(width, configPanel)
             self.Tabs[tabIdx] = helpers.DrawComboBox("##tabcombo"..tabIdx, self.Tabs[tabIdx], tabNameList, false)
             ImGui.SameLine()
             if ImGui.Button('X##deleteRow'..tabIdx) then
-                local tabIter = tabIdx
-                for tabs = tabIdx+1, #self.Tabs do
-                    self.Tabs[tabIter] = self.Tabs[tabs]
-                    tabIter = tabIter+1
-                end
-                self.Tabs[tabIter] = nil
+                table.remove(self.Tabs, tabIdx)
                 self.TabCount = self.TabCount - 1
             end
         end
@@ -344,7 +292,7 @@ function Window:draw(configPanel)
         configPanel.NewWindow.EditedName = self.Name
         configPanel:selectItem(nil, 'addnewwindow')
     end
-    if TableLength(state.Settings['Windows']) > 1 then
+    if #utils.TableKeys(state.Settings['Windows']) > 1 then
         ImGui.SameLine()
         if ImGui.SmallButton('Delete##'..self.Name) then
             state.Settings['Windows'][self.Name] = nil

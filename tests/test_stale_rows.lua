@@ -1,5 +1,5 @@
 local support = require('tests.support')
-local character = support.Character('bob', nil)
+local character = support.Character('bob')
 support.state.Settings.Properties = {}
 character.ActorUpdated = 1000
 character:updateCharacterProperties(6)

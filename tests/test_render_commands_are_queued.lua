@@ -1,5 +1,5 @@
 local support = require('tests.support')
-local character = support.Character('alice', nil)
+local character = support.Character('alice')
 character.Properties = {}
 ImGui.BeginDisabled = function() end
 ImGui.EndDisabled = function() end

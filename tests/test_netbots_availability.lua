@@ -1,10 +1,9 @@
 local support = require('tests.support')
-local inZone = true
 local utils = require('utils.utils')
 local Property = require('classes.config.property')
 require('impl.windowstate')
 local window = require('classes.hud.windowstate')('default', 'all', {})
-local character = support.Character('bob', nil)
+local character = support.Character('bob')
 local state = support.state
 state.Settings.Windows = {default = {PeerGroup = 'all'}}
 state.Settings.Properties = {}
@@ -26,26 +25,28 @@ state.PeerSource = 'netbots'
 window:refreshToons()
 assert(#window.Toons == 0)
 support.mq.TLO.Plugin = function() return {IsLoaded = function() return true end} end
+support.mq.parse = function() return 'NULL' end
 character:updateCharacterProperties(101)
 assert(character.Properties.PctMana == nil)
-support.mq.TLO.NetBots = setmetatable({Client = function() return 'Bob' end}, {
-    __call = function(_, name)
-        if name ~= 'Bob' then return {Name = function() return nil end} end
-        return {Name = function() return 'Bob' end, PctMana = function() return 42 end, Class = 'WAR', TargetID = function() return 55 end, InZone = function() return inZone end}
-    end,
-})
+setmetatable(support.mq.TLO, {__index = function(_, name) assert(name ~= 'NetBots', 'Reading the NetBots TLO ends the script when the plugin unloads') end})
+local values = {['${NetBots.Client}'] = 'Bob', ['${NetBots[Bob].Name}'] = 'Bob', ['${NetBots[Bob].PctMana}'] = '42', ['${NetBots[Bob].Class}'] = 'Warrior',
+    ['${NetBots[Bob].TargetID}'] = '55', ['${NetBots[Bob].InZone}'] = 'TRUE'}
+support.mq.parse = function(expression)
+    if expression:find('${Type[NetBots].Member[', 1, true) then return '1' end
+    return values[expression] or 'NULL'
+end
 window:refreshToons()
 assert(window.Toons[1] == 'bob')
 character:updateCharacterProperties(102)
-assert(character.Properties.PctMana == '42.00' and character.Properties.Class == 'WAR')
+assert(character.Properties.PctMana == '42' and character.Properties.Class == 'Warrior')
 assert(character.Properties.Distance3D == 10)
-local missing = support.Character('missing', nil)
+local missing = support.Character('missing')
 missing:updateCharacterProperties(102)
 assert(missing.Properties.PctMana == nil and missing.Properties.Distance3D == nil)
-inZone = false
+values['${NetBots[Bob].InZone}'] = 'FALSE'
 character:updateCharacterProperties(103)
 assert(character.Properties.Distance3D == nil)
-support.mq.TLO.NetBots = nil
+support.mq.TLO.Plugin = function() return {IsLoaded = function() return false end} end
 window:refreshToons()
 character:updateCharacterProperties(103)
 assert(#window.Toons == 0 and character.Properties.PctMana == nil and character.Properties.Class == nil)

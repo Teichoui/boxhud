@@ -101,9 +101,7 @@ local function ValidateOptionalSettings()
     elseif state.PeerSource == 'netbots' then
         state.IsUsingNetBots = true
         state.NetBotsCheckPending = true
-        local windowCount = 0
-        for _ in pairs(state.Settings['Windows']) do windowCount = windowCount + 1 end
-        if windowCount > 1 then
+        if #utils.TableKeys(state.Settings['Windows']) > 1 then
             printErr('NetBots only supports 1 window')
             return false
         end
@@ -125,18 +123,22 @@ local function ValidateOptionalSettings()
             state.Settings['Properties']['Level'] = { Type='NetBots' }
         end
     end
-    if state.Settings['RefreshInterval'] and type(state.Settings['RefreshInterval']) == 'number' then
+    if type(state.Settings['RefreshInterval']) == 'number' then
         state.RefreshInterval = math.min(math.max(state.Settings['RefreshInterval'], 50), 5000)
         if state.RefreshInterval ~= state.Settings['RefreshInterval'] then
             printMsg('RefreshInterval %s is outside 50 to 5000 milliseconds, using %d', state.Settings['RefreshInterval'], state.RefreshInterval)
         end
+    elseif state.Settings['RefreshInterval'] ~= nil then
+        printErr('RefreshInterval must be a number without quotes, using %d', state.RefreshInterval)
     end
-    if state.Settings['StaleDataTimeout'] and type(state.Settings['StaleDataTimeout']) == 'number' then
+    if type(state.Settings['StaleDataTimeout']) == 'number' then
         state.StaleDataTimeout = state.Settings['StaleDataTimeout']
         if state.StaleDataTimeout < 15 then
             printMsg('StaleDataTimeout %s is below the 15 second minimum, using 15', state.StaleDataTimeout)
             state.StaleDataTimeout = 15
         end
+    elseif state.Settings['StaleDataTimeout'] ~= nil then
+        printErr('StaleDataTimeout must be a number without quotes, using %d', state.StaleDataTimeout)
     end
     if state.Settings['AcceptCommands'] == nil then state.Settings['AcceptCommands'] = true end
     if type(state.Settings['AcceptCommands']) ~= 'boolean' then

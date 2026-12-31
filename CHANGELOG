@@ -18,7 +18,7 @@
 - Changing a name in Edit renames the property, column, tab or window everywhere it is used, instead of adding a second one
 - Columns without properties and buttons without an action are not saved or imported, and print a message when the settings file has them
 - Properties that will stay blank print a message
-- Me.Level cannot be deleted while Name includes Level is on, and the property used for toon classes cannot be deleted
+- Me.Level (Level in NetBots mode) and the property used for toon classes cannot be renamed or deleted
 - A tab named Actors no longer clashes with the built-in Actors tab
 - DanNetPeerGroup is used for the default window when it has no PeerGroup
 - The lowest StaleDataTimeout is now 15 seconds, which leaves time for toons to be greyed out before they are removed
@@ -31,6 +31,13 @@
 - /boxhud anon also hides the names of your BoxHUD toons in other columns and in command messages, and always hides the group leader
 - RefreshInterval is kept between 50 and 5000 milliseconds
 - Column thresholds that are not one or two numbers in ascending order print a message and are ignored, instead of stopping BoxHUD
+- Dragging the divider in the Configuration tab no longer ends the script on current MQ
+- Dragging a column onto a tab form in another window no longer loses columns
+- An observed Me.Invis no longer hides that a toon is invisible
+- Unloading MQ2NetBots no longer ends BoxHUD. NetBots values show as MQ prints them, such as 42 instead of 42.00, and TRUE instead of true
+- Commands from other toons that are still waiting do not run after you turn off Accept commands from other toons
+- A RefreshInterval or StaleDataTimeout that is not a number prints a message
+- Columns that map the same value twice are not saved
 - Print an error when the settings file cannot be written, and keep the old file if a save fails partway
 - BoxHUD no longer deletes an old lua/boxhud.lua. It prints a message instead
 

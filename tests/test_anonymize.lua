@@ -6,11 +6,13 @@ ImGui.PopStyleColor = function() end
 ImGui.Text = function(text) shown = text end
 ImGuiCol = { Text = 0, }
 state.Settings.Colors = { Default = { 1, 1, 1, }, True = { 0, 1, 0, }, False = { 1, 0, 0, }, }
-state.Characters.bob = support.Character('bob', 'shd')
-state.Characters.cat = support.Character('cat', nil)
-state.Characters.dan = support.Character('dan', nil)
+state.Characters.bob = support.Character('bob')
+state.Characters.bob.ClassName = 'shd'
+state.Characters.cat = support.Character('cat')
+state.Characters.dan = support.Character('dan')
 state.Characters.dan.ActorValues = { ['Me.Class.ShortName'] = 'CLR', }
-local character = support.Character('ann', 'war')
+local character = support.Character('ann')
+character.ClassName = 'war'
 local function display(property, value, mappings)
     character.Properties = { BotInZone = true, [property] = value, }
     shown = nil

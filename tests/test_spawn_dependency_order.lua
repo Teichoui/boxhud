@@ -1,5 +1,5 @@
 local support = require('tests.support')
-local character = support.Character('alice', nil)
+local character = support.Character('alice')
 local definitions = {
     ['Target.ID'] = { Type = 'Observed', },
     Distance3D = { Type = 'Spawn', FromIDProperty = 'Target.ID', },

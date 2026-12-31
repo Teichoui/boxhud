@@ -5,10 +5,15 @@ local PropertyInput = require 'classes.inputs.propertyinput'
 local helpers = require 'utils.uihelpers'
 local state = require 'state'
 local settings = require 'settings.settings'
+local utils = require 'utils.utils'
 
 local function isNameLevel(propertyName)
     local nameColumn = state.Settings['Columns']['Name']
     return nameColumn and nameColumn.IncludeLevel and (propertyName == 'Me.Level' or propertyName == 'Level')
+end
+
+local function isRequired(propertyName)
+    return propertyName == 'Me.Class.ShortName' or propertyName == state.ClassVar or propertyName == (state.PeerSource == 'netbots' and 'Level' or 'Me.Level')
 end
 
 local function renameProperty(oldName, newName)
@@ -71,7 +76,7 @@ function PropertyInput:updateWarning()
             warningText = string.format('"%s" has an empty part between dots', propertyName)
         end
     elseif propertyType == 2 then
-        if state.PeerSource == 'netbots' and not (mq.TLO['NetBots'] and mq.TLO['NetBots'][propertyName]) then
+        if state.PeerSource == 'netbots' and not utils.IsNetBotsMember(propertyName) then
             warningText = string.format('"NetBots" TLO Member "%s" doesn\'t look familiar.', propertyName)
         end
     elseif propertyType == 3 then
@@ -136,8 +141,6 @@ function PropertyInput:draw(width, configPanel)
                 self.Message = 'That name is already used.'
             elseif self.EditedName and not state.Settings['Properties'][self.EditedName] then
                 self.Message = 'This item was renamed or deleted in another window.'
-            elseif renamed and isNameLevel(self.EditedName) then
-                self.Message = 'Turn off Name includes Level before renaming this property.'
             else
                 ok, self.Message = property:validate()
             end
@@ -163,7 +166,7 @@ function PropertyInput:draw(width, configPanel)
                 ImGui.TextColored(1, 1, 0, 1, string.format('Mismatched [ ] in property "%s"', self.Name))
             end
         end
-        ImGui.TextColored(1, 1, 0, 1, string.format('Are you sure you want to add property: %s', self.Name))
+        ImGui.TextColored(1, 1, 0, 1, string.format('Are you sure you want to %s property: %s', self.EditedName and 'save' or 'add', self.Name))
         ImGui.PopTextWrapPos()
 
     end
@@ -214,7 +217,7 @@ end
 function Property:draw(configPanel)
     ImGui.TextColored(1, 0, 1, 1, self.Name)
     ImGui.Separator()
-    if self.Name ~= 'Me.Class.ShortName' and self.Name ~= state.ClassVar then
+    if not isRequired(self.Name) then
         if ImGui.SmallButton('Edit##'..self.Name) then
             configPanel.NewProperty = PropertyInput:fromProperty(self)
             configPanel.NewProperty.EditedName = self.Name

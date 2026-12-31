@@ -169,26 +169,26 @@ function Character:drawNameButton()
     local buttonText = self:getDisplayName()
     local col = nil
     if self.Properties.BotInZone then
-        if self.Properties['Me.Type'] == 'Corpse' then
-            col = state.Settings.Colors.NotInZone or {1,0,0}
+        if self.Properties.SpawnType == 'Corpse' then
+            col = state.Settings.Colors.NotInZone
             buttonText = buttonText .. '\'s Corpse'
-        elseif self.Properties['Me.Invis'] == true then -- Me.Invis* isn't observed, just getting ANY invis from spawn data
-            col = state.Settings.Colors.Invis or {0.26, 0.98, 0.98}
+        elseif self.Properties.SpawnInvis == true then -- neither Me.Invis[1] nor Me.Invis[2] is TRUE, just getting ANY invis from spawn data
+            col = state.Settings.Colors.Invis
             buttonText = '('..self:getDisplayName()..')'
-        elseif self.Properties['Me.Invis'] == 1 then -- Me.Invis[1] is observed and toon has regular invis
-            col = state.Settings.Colors.Invis or {0.26, 0.98, 0.98}
+        elseif self.Properties.SpawnInvis == 1 then -- Me.Invis[1] is observed and toon has regular invis
+            col = state.Settings.Colors.Invis
             buttonText = '('..self:getDisplayName()..')'
-        elseif self.Properties['Me.Invis'] == 2 then -- Me.Invis[2] is observed and toon  has ivu
-            col = state.Settings.Colors.IVU or {0.95, 0.98, 0.26}
+        elseif self.Properties.SpawnInvis == 2 then -- Me.Invis[2] is observed and toon  has ivu
+            col = state.Settings.Colors.IVU
             buttonText = '('..self:getDisplayName()..')'
-        elseif self.Properties['Me.Invis'] == 3 then -- Me.Invis[1,2] is observed and toon has double invis
-            col = state.Settings.Colors.DoubleInvis or {0.68, 0.98, 0.98}
+        elseif self.Properties.SpawnInvis == 3 then -- Me.Invis[1,2] is observed and toon has double invis
+            col = state.Settings.Colors.DoubleInvis
             buttonText = '('..self:getDisplayName()..')'
         else -- toon has no invis
-            col = state.Settings.Colors.InZone or {0,1,0}
+            col = state.Settings.Colors.InZone
         end
     else
-        col = state.Settings.Colors.NotInZone or {1,0,0}
+        col = state.Settings.Colors.NotInZone
     end
     ImGui.PushStyleColor(ImGuiCol.Text, col[1], col[2], col[3], 1)
     local level = tonumber(self.Properties['Me.Level']) or tonumber(self.Properties['Level'])
@@ -272,16 +272,11 @@ function Character:updateCharacterProperties(currTime)
         end
     end
     local spawnId = charSpawnData and tonumber(charSpawnData.ID()) or 0
-    self.SpawnID = spawnId
     local spawnType = charSpawnData and charSpawnData.Type()
-    properties['Me.ID'] = spawnId
-    properties['Me.Invis'] = charSpawnData and charSpawnData.Invis()
-    properties['Me.Type'] = spawnType
 
     properties.BotInZone = spawnId > 0 and (not actorZone and not self.ActorSession or actorZone ~= nil and not elsewhere)
-    local netBots = utils.getNetBots()
-    local netBot = netBots and netBots(utils.TitleCase(self.Name))
-    if netBot and not netBot.Name() then netBot = nil end
+    local netBotIndex = '['..utils.TitleCase(self.Name)..'].'
+    local hasNetBot = utils.ReadNetBots(netBotIndex..'Name') ~= nil
     local propertyNames = utils.TableKeys(state.Settings.Properties)
     -- Fill in data from this toons observed properties
     for _, propName in ipairs(propertyNames) do
@@ -289,16 +284,7 @@ function Character:updateCharacterProperties(currTime)
         if propSettings and propSettings.Type == 'Observed' then
             properties[propName] = actorValues and actorValues[propName] or ''
         elseif propSettings and propSettings.Type == 'NetBots' then
-            -- tostring instead of ending with () because class returned a number instead of class string
-            if netBot and propName:find('Class') then
-                properties[propName] = netBot[propName] and tostring(netBot[propName])
-            elseif netBot then
-                local tempValue = readMember(netBot, propName)
-                if type(tempValue) == 'number' then
-                    tempValue = string.format("%.2f", tempValue)
-                end
-                properties[propName] = tempValue
-            end
+            if hasNetBot and utils.IsNetBotsMember(propName) then properties[propName] = utils.ReadNetBots(netBotIndex..propName) end
         end
     end
     for _, propName in ipairs(propertyNames) do
@@ -308,7 +294,7 @@ function Character:updateCharacterProperties(currTime)
                 local source = state.Settings.Properties[propSettings.FromIDProperty]
                 local sourceId = tonumber(properties[propSettings.FromIDProperty])
                 if properties.BotInZone and sourceId and sourceId > 0 and source
-                    and (source.Type == 'Observed' or source.Type == 'NetBots' and netBot and netBot.InZone()) then
+                    and (source.Type == 'Observed' or source.Type == 'NetBots' and hasNetBot and utils.ReadNetBots(netBotIndex..'InZone') == 'TRUE') then
                     properties[propName] = readMember(mq.TLO.Spawn('id '..sourceId), propName)
                 end
             else
@@ -323,7 +309,7 @@ function Character:updateCharacterProperties(currTime)
     end
 
     local invisTypes = (properties['Me.Invis[1]'] == 'TRUE' and 1 or 0) + (properties['Me.Invis[2]'] == 'TRUE' and 2 or 0)
-    if invisTypes > 0 then properties['Me.Invis'] = invisTypes end
+    properties.SpawnInvis = invisTypes > 0 and invisTypes or charSpawnData and charSpawnData.Invis()
     properties.SpawnType = spawnType
     properties.lastUpdated = self.ActorUpdated and self.ActorUpdated / 1000 or currTime
     self.Stale = self.ActorUpdated ~= nil and currTime * 1000 - self.ActorUpdated > 10000

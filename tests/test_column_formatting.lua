@@ -15,7 +15,7 @@ ImGui.GetScrollX = function() return 0 end
 ImGui.Text = function(text) table.insert(shown, text) end
 ImGuiCol = {Text = 0}
 support.state.Settings.Colors = {Default = {1, 1, 1}}
-local character = support.Character('bob', nil)
+local character = support.Character('bob')
 character.Properties = {BotInZone = true, ['Me.Gold'] = 'inf'}
 character:drawColumnProperty({Properties = {all = 'Me.Gold'}, Prettify = true})
 character.Properties['Me.Gold'] = '1234567'

@@ -12,10 +12,13 @@ support.state.Settings = {
     },
     Columns = {},
 }
-require('utils.utils').getNetBots = function()
-    return function() return { Name = function() return 'Alice' end, InZone = function() return true end, } end
+support.state.IsUsingNetBots = true
+support.mq.TLO.Plugin = function() return { IsLoaded = function() return true end, } end
+support.mq.parse = function(expression)
+    assert(not expression:find('].Unknown', 1, true), 'Reading an unknown NetBots member prints an error every time')
+    return expression == '${NetBots[Alice].Name}' and 'Alice' or 'NULL'
 end
-local character = support.Character('alice', nil)
+local character = support.Character('alice')
 character.ActorValues = { ['Target.ID'] = '7', }
 character:updateCharacterProperties(1)
 assert(character.Properties.BotInZone, 'The FromIDProperty lookup must run')

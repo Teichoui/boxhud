@@ -11,7 +11,6 @@ local BaseClass = function(base, init)
         for key, value in pairs(base) do
             class[key] = value
         end
-        class._base = base
     end
     -- the class will be the metatable for all its objects,
     -- and they will look up their methods in it.

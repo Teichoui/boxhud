@@ -83,11 +83,6 @@ local HUDGUI = function()
             if not window.TitleBar then flags = ImGuiWindowFlags.NoTitleBar end
             if window.Transparency then flags = bit32.bor(flags, ImGuiWindowFlags.NoBackground) end
             if window.Locked then flags = bit32.bor(flags, ImGuiWindowFlags.NoMove) end
-            -- docked state is only known after Begin, so use what was seen on the previous frame
-            if not windowDocked[window.Name] and window.SavePos then
-                if window.pos then ImGui.SetNextWindowPos(ImVec2(window.pos.x, window.pos.y), ImGuiCond.Once) end
-                if window.size then ImGui.SetNextWindowSize(ImVec2(window.size.w, window.size.h), ImGuiCond.Once) end
-            end
             local colorCount, styleCount = window:drawTheme()
             local doPopRounding = false
             if window.RoundedEdges then
@@ -102,6 +97,11 @@ local HUDGUI = function()
                 local windowName = windowVisibleName..'##'..state.MyName..window.Name
                 if window.OverrideWindowName then
                     windowName =  windowVisibleName
+                end
+                -- docked state is only known after Begin, so use what was seen on the previous frame
+                if not windowDocked[window.Name] and window.SavePos then
+                    if window.pos then ImGui.SetNextWindowPos(ImVec2(window.pos.x, window.pos.y), ImGuiCond.Once) end
+                    if window.size then ImGui.SetNextWindowSize(ImVec2(window.size.w, window.size.h), ImGuiCond.Once) end
                 end
                 local open, shouldDrawGUI = ImGui.Begin(windowName, windowOpen[window.Name], flags)
                 windowOpen[window.Name] = open
@@ -159,10 +159,10 @@ end
 
 local function Help()
     printMsg('Available commands:')
-    printMsg('\ao/boxhud\aw: Toggle the HUD')
+    printMsg('\ao/boxhud\aw or \ao/boxhud toggle\aw: Toggle the HUD')
     printMsg('\ao/boxhud help\aw: Display this help')
     printMsg('\ao/boxhud version\aw: Display the version')
-    printMsg('\ao/boxhud stop\aw: End the script')
+    printMsg('\ao/boxhud stop\aw or \ao/boxhud end\aw: End the script')
     printMsg('\ao/boxhud admin\aw: Hide the HUD, or show it again')
     printMsg('\ao/boxhud anon\aw: Toggle class names instead of toon names')
     printMsg('\ao/boxhud reset [name]\aw: Refresh Actor properties for all toons or one toon')
@@ -217,15 +217,8 @@ local function SetupBindings()
     mq.bind('/bhadmin', Admin)
 end
 
-local function SetupWindowStates()
-    for _,window in pairs(state.Settings.Windows) do
-        state.WindowStates[window.Name] = WindowState(window.Name, window.PeerGroup or 'zone', ConfigurationPanel(window.Name))
-        state.WindowStates[window.Name]:refreshToons()
-    end
-end
-
 local function CheckGameState()
-    if mq.TLO.MacroQuest.GameState() ~= 'INGAME' then
+    if mq.TLO.EverQuest.GameState() ~= 'INGAME' then
         printErr('Not in game, stopping BoxHUD')
         openGUI = false
         StopScript()
@@ -251,7 +244,6 @@ local function main()
     comms.start()
     comms.tick()
     SetupBindings()
-    SetupWindowStates()
     mq.imgui.init('BOXHUDUI', HUDGUI)
 
     -- Main run loop to populate observed property data of toons

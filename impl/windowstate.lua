@@ -12,8 +12,7 @@ function WindowState:refreshToons()
     if state.PeerSource == 'actors' then
         toons = comms.getToons(self.ToonGroup)
     else
-        local netBots = utils.getNetBots()
-        toons = utils.Split(netBots and netBots.Client() or '', ' ')
+        toons = utils.Split(utils.ReadNetBots('.Client') or '', ' ')
         for index, name in ipairs(toons) do toons[index] = name:lower() end
         table.sort(toons)
     end
@@ -25,7 +24,7 @@ function WindowState:refreshToons()
     end
     for _,toonName in ipairs(self.Toons) do
         if not state.Characters[toonName] then
-            state.Characters[toonName] = Character(toonName,nil)
+            state.Characters[toonName] = Character(toonName)
         end
     end
 end

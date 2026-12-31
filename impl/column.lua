@@ -20,7 +20,6 @@ end
 function ColumnInput:toColumn()
     local column = Column({Name=self.Name,Type='property'})
     if self.Type == 1 then
-        column['IncludeLevel'] = self.IncludeLevel
         column['Ascending']=self.Ascending
         column['InZone']=self.InZone
         column['Percentage']=self.Percentage
@@ -61,7 +60,6 @@ function ColumnInput:fromColumn(column)
     input.Name = column['Name']
     if column['Type'] == 'property' then
         input.Type = 1
-        input.IncludeLevel = column['IncludeLevel']
         input.Ascending = column['Ascending']
         input.InZone = column['InZone']
         input.Percentage = column['Percentage']
@@ -126,12 +124,7 @@ function ColumnInput:draw(width, configPanel)
                 ImGui.PopItemWidth()
                 ImGui.SameLine()
                 if ImGui.Button('X##deleteRow'..propIdx) then
-                    local propIter = propIdx
-                    for prop = propIdx+1, #self.Properties do
-                        self.Properties[propIter] = self.Properties[prop]
-                        propIter = propIter+1
-                    end
-                    self.Properties[propIter] = nil
+                    table.remove(self.Properties, propIdx)
                     self.PropertyCount = self.PropertyCount - 1
                 end
             end
@@ -147,17 +140,12 @@ function ColumnInput:draw(width, configPanel)
         for mappingIdx, _ in ipairs(self.Mappings) do
             if self.Mappings[mappingIdx] ~= nil then
                 ImGui.PushItemWidth(100)
-                self.Mappings[mappingIdx][1], configPanel.Selected = ImGui.InputText('##newcolmappings1-'..tostring(mappingIdx), self.Mappings[mappingIdx][1], ImGuiInputTextFlags.EnterReturnsTrue)
+                self.Mappings[mappingIdx][1] = ImGui.InputText('##newcolmappings1-'..tostring(mappingIdx), self.Mappings[mappingIdx][1], ImGuiInputTextFlags.EnterReturnsTrue)
                 ImGui.SameLine()
-                self.Mappings[mappingIdx][2], configPanel.Selected = ImGui.InputText('##newcolmappings2-'..tostring(mappingIdx), self.Mappings[mappingIdx][2], ImGuiInputTextFlags.EnterReturnsTrue)
+                self.Mappings[mappingIdx][2] = ImGui.InputText('##newcolmappings2-'..tostring(mappingIdx), self.Mappings[mappingIdx][2], ImGuiInputTextFlags.EnterReturnsTrue)
                 ImGui.SameLine()
                 if ImGui.Button('X##deleteMappingRow'..mappingIdx) then
-                    local mappingIter = mappingIdx
-                    for mapping = mappingIdx+1, #self.Mappings do
-                        self.Mappings[mappingIter] = self.Mappings[mapping]
-                        mappingIter = mappingIter+1
-                    end
-                    self.Mappings[mappingIter] = nil
+                    table.remove(self.Mappings, mappingIdx)
                     self.MappingCount = self.MappingCount - 1
                 end
                 ImGui.PopItemWidth()
@@ -174,16 +162,11 @@ function ColumnInput:draw(width, configPanel)
         for thresholdIdx, _ in ipairs(self.Thresholds) do
             if self.Thresholds[thresholdIdx] ~= nil then
                 ImGui.PushItemWidth(80)
-                self.Thresholds[thresholdIdx], configPanel.Selected = ImGui.InputText('##newcolthresholds'..tostring(thresholdIdx), self.Thresholds[thresholdIdx], ImGuiInputTextFlags.EnterReturnsTrue)
+                self.Thresholds[thresholdIdx] = ImGui.InputText('##newcolthresholds'..tostring(thresholdIdx), self.Thresholds[thresholdIdx], ImGuiInputTextFlags.EnterReturnsTrue)
                 ImGui.PopItemWidth()
                 ImGui.SameLine()
                 if ImGui.Button('X##deleteThresholdRow'..thresholdIdx) then
-                    local thresholdIter = thresholdIdx
-                    for threshold = thresholdIdx+1, #self.Thresholds do
-                        self.Thresholds[thresholdIter] = self.Thresholds[threshold]
-                        thresholdIter = thresholdIter+1
-                    end
-                    self.Thresholds[thresholdIter] = nil
+                    table.remove(self.Thresholds, thresholdIdx)
                     self.ThresholdCount = self.ThresholdCount - 1
                 end
             end
@@ -238,6 +221,11 @@ function ColumnInput:draw(width, configPanel)
                 ok, self.Message = false, string.format('%s is used by more than one property row.', row[1])
             end
             usedClasses[row[1]] = true
+        end
+        local usedMappings = {}
+        for _, row in ipairs(self.Type == 1 and self.Mappings or {}) do
+            if usedMappings[row[1]] then ok, self.Message = false, string.format('"%s" is used by more than one mapping row.', row[1]) end
+            usedMappings[row[1]] = true
         end
         if ok then
             state.Settings['Columns'][self.Name] = column

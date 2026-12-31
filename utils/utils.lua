@@ -176,9 +176,14 @@ utils.PluginCheck = function()
     end
 end
 
-utils.getNetBots = function()
-    if state.IsUsingNetBots and mq.TLO.Plugin('mq2netbots').IsLoaded() then return mq.TLO.NetBots end
-    return nil
+utils.ReadNetBots = function(member)
+    if not state.IsUsingNetBots or not mq.TLO.Plugin('mq2netbots').IsLoaded() then return nil end
+    local value = mq.parse('${NetBots'..member..'}')
+    return value ~= 'NULL' and value or nil
+end
+
+utils.IsNetBotsMember = function(name)
+    return tonumber(mq.parse('${Type[NetBots].Member['..name..']}')) ~= nil
 end
 
 utils.GetTabByName = function(tabName)

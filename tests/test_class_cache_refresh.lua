@@ -1,5 +1,5 @@
 local support = require('tests.support')
-local character = support.Character('alice', nil)
+local character = support.Character('alice')
 support.state.Settings.Properties = {
     ['Me.Class.ShortName'] = { Type = 'Observed', },
 }

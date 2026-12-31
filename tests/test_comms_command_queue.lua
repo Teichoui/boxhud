@@ -58,3 +58,12 @@ bob.comms.processCommands()
 assert(#bob.commands == executedCount, 'A command must expire while waiting in the queue')
 bob.receive({sender = {server = 'test', character = 'Alice'}, content = deliveredCommand, reply = function() end})
 assert(#bob.state.CommandQueue == 0, 'Commands from stale toons must be ignored')
+support.connect(alice, bob)
+local sent = #bob.commands
+alice.comms.queueCommand('/echo waiting', 'Bob')
+alice.comms.processCommands()
+assert(#bob.state.CommandQueue == 1)
+bob.state.Settings.AcceptCommands = false
+bob.comms.queueCommand('/echo own')
+bob.comms.processCommands()
+assert(#bob.commands == sent + 1 and bob.commands[#bob.commands] == '/echo own', 'A waiting command must not run after commands are refused')

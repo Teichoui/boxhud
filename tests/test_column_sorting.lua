@@ -22,7 +22,8 @@ state.Settings = { Tabs = {}, Columns = {
     ['MP%'] = { Name = 'MP%', Properties = { caster = 'mana', }, },
 }, }
 local function add(name, class, properties)
-    state.Characters[name] = support.Character(name, class)
+    state.Characters[name] = support.Character(name)
+    state.Characters[name].ClassName = class
     state.Characters[name].Properties = properties
 end
 add('ann', 'war', { cast = '', disc = 'Zeal', })

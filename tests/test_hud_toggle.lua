@@ -15,7 +15,7 @@ local state = support.state
 local Window = require('classes.config.window')
 local settingsValid = true
 settings.LoadSettings = function()
-    state.Settings = { Windows = { default = Window({ Name = 'default', }), other = Window({ Name = 'other', }), }, Properties = {}, Columns = {}, Tabs = {}, }
+    state.Settings = { Windows = { default = Window({ Name = 'default', SavePos = true, pos = { x = 1, y = 1, }, }), other = Window({ Name = 'other', }), }, Properties = {}, Columns = {}, Tabs = {}, }
     return settingsValid
 end
 local mq = support.mq
@@ -23,10 +23,15 @@ mq.luaDir = testRoot .. '/..'
 local binds = {}
 local draw = nil
 local drawn = {}
+local positioned, begun = 0, 0
 mq.TLO.MacroQuest = { GameState = function() return 'INGAME' end, }
 mq.bind = function(name, callback) binds[name] = callback end
 mq.unbind = function() end
-mq.imgui = { init = function(_, callback) draw = callback end, destroy = function() end, }
+mq.imgui = { init = function(_, callback)
+    draw = callback
+    draw()
+    assert(positioned == begun, 'A position must only be set for a window that is drawn')
+end, destroy = function() end, }
 require('impl.window')
 require('impl.windowstate')
 require('classes.hud.windowstate').refreshToons = function(self) self.Toons = {} end
@@ -37,7 +42,8 @@ Window.drawTabs = function(self)
         for index = 1, 20 do state.Settings.Windows['added' .. index] = Window({ Name = 'added' .. index, }) end
     end
 end
-ImGui.Begin = function() return true, true end
+ImGui.SetNextWindowPos = function() positioned = positioned + 1 end
+ImGui.Begin = function() begun = begun + 1 return true, true end
 ImGui.GetWindowWidth = function() return 100 end
 ImGui.GetWindowHeight = function() return 100 end
 ImGui.GetWindowPosVec = function() return { x = 0, y = 0, } end

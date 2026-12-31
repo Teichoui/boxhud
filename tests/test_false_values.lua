@@ -10,7 +10,7 @@ ImGui = setmetatable({
 }, { __index = function() return function() end end, })
 local color = { 1, 1, 1, }
 support.state.Settings = { Colors = { Default = color, True = color, False = color, High = color, Low = color, }, }
-local character = support.Character('alice', nil)
+local character = support.Character('alice')
 character.ClassName = 'war'
 for _, value in ipairs({ true, false, 'NULL', }) do
     character.Properties = { Levitating = value, }

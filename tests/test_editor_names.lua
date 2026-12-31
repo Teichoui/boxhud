@@ -106,7 +106,7 @@ local function edit(kind, name, newName, button)
 end
 state.Settings.Properties.other = build('property', { Name = 'other', Type = 'Observed', DependsOnName = 'hp', DependsOnValue = '1', })
 state.Settings.Properties.linked = build('property', { Name = 'linked', Type = 'Spawn', FromIDProperty = 'hp', })
-state.Settings.Windows.default.Theme = 'Kept'
+state.Settings.Windows.default.Theme, state.Settings.Windows.default.Transparency, state.Settings.Windows.default.SavePos = 'Kept', true, false
 assert(edit('property', 'hp', 'health', 'Confirm') == nil and not state.Settings.Properties.hp and state.Settings.Properties.health)
 assert(state.Settings.Columns.HP.Properties.all == 'health' and state.Settings.Properties.other.DependsOnName == 'health' and state.Settings.Properties.linked.FromIDProperty == 'health')
 assert(edit('column', 'HP', 'Health', 'Save##newcolumndefault') == nil and not state.Settings.Columns.HP and state.Settings.Tabs[1].Columns[1] == 'Health')
@@ -115,12 +115,11 @@ assert(edit('tab', 'General', 'Main', 'Save##newtabdefault') == nil and #state.S
 assert(table.concat(state.Settings.Windows.default.Tabs, ',') == 'Main', 'A renamed tab must stay in its window')
 local before = state.Settings.Windows.default
 assert(edit('window', 'default', 'Raid', 'Save##newwindowdefault') == nil and not state.Settings.Windows.default)
-assert(state.Settings.Windows.Raid.Name == 'Raid' and state.Settings.Windows.Raid.Theme == 'Kept' and state.Settings.Windows.Raid.Tabs[1] == 'Main')
+assert(state.Settings.Windows.Raid.Name == 'Raid' and state.Settings.Windows.Raid.Theme == 'Kept' and state.Settings.Windows.Raid.Transparency and state.Settings.Windows.Raid.SavePos == false and state.Settings.Windows.Raid.Tabs[1] == 'Main')
 assert(before.Name == 'default', 'The window being drawn must keep its name until the frame ends')
 
 state.Settings.Columns.Name = { Name = 'Name', IncludeLevel = true, }
 state.Settings.Properties['Me.Level'] = build('property', { Name = 'Me.Level', Type = 'Observed', })
-assert(edit('property', 'Me.Level', 'Me.AAPoints', 'Confirm'):find('Name includes Level', 1, true) and state.Settings.Properties['Me.Level'])
 
 for _, stale in ipairs({ { 'property', 'health', 'Confirm', state.Settings.Properties, }, { 'column', 'Health', 'Save##newcolumndefault', state.Settings.Columns, },
     { 'window', 'Raid', 'Save##newwindowdefault', state.Settings.Windows, }, { 'tab', 'Main', 'Save##newtabdefault', }, }) do
@@ -134,6 +133,11 @@ for _, stale in ipairs({ { 'property', 'health', 'Confirm', state.Settings.Prope
 end
 ImGuiInputTextFlags = enum
 ImGui.InputText = function(_, value) return value, false end
+local mappingInput = require('classes.inputs.columninput')()
+mappingInput.Name, mappingInput.Properties, mappingInput.Mappings, mappingInput.MappingCount = 'Mapped', { { 'all', 'health', }, }, { { 'TRUE', 'a', }, { 'TRUE', 'b', }, }, 2
+assert(save(mappingInput, 'Save##newcolumndefault'):find('more than one mapping row', 1, true) and not state.Settings.Columns.Mapped)
+mappingInput.Mappings[2][1] = 'FALSE'
+assert(save(mappingInput, 'Save##newcolumndefault') == nil and state.Settings.Columns.Mapped.Mappings.FALSE == 'b')
 local thresholdInput = require('classes.inputs.columninput')()
 thresholdInput.Name, thresholdInput.Properties, thresholdInput.Thresholds, thresholdInput.ThresholdCount = 'Limits', { { 'all', 'health', }, }, { 'abc', '50', }, 2
 assert(save(thresholdInput, 'Save##newcolumndefault') == 'Thresholds must be numbers.' and not state.Settings.Columns.Limits)
@@ -156,3 +160,9 @@ assert(#buttons == 0, 'The class property in use must not be deletable')
 state.ClassVar = 'Me.Class.ShortName'
 state.Settings.Properties['Me.Class']:draw(panel)
 assert(#buttons == 2)
+buttons = {}
+for _, includeLevel in ipairs({ true, false, }) do
+    state.Settings.Columns.Name.IncludeLevel = includeLevel
+    state.Settings.Properties['Me.Level']:draw(panel)
+end
+assert(#buttons == 0, 'Me.Level must not be deletable, even while Name includes Level is off')

@@ -35,3 +35,9 @@ assert(require('classes.inputs.tabinput'):fromTab(state.Settings.Tabs[1]).Column
 local output = table.concat(messages, '\n')
 assert(output:find('[Properties Me.PctMana] DependsOnName=Distance3D is not an Observed property', 1, true))
 assert(not output:find('Me.PctHPs', 1, true), 'An Observed dependency must not warn')
+messages = {}
+configuration = { RefreshInterval = '500', StaleDataTimeout = '60', }
+settings.LoadSettings({})
+output = table.concat(messages, '\n')
+assert(state.RefreshInterval == 250 and state.StaleDataTimeout == 30)
+assert(output:find('RefreshInterval must be a number', 1, true) and output:find('StaleDataTimeout must be a number', 1, true), 'A quoted number must print a message')

@@ -49,7 +49,8 @@ assert(load({ Properties = { ['Me.PctHPs'] = { Type = 'Observed', }, }, Windows 
     Pause = { Type = 'button', Action = '/pause', Properties = 'Me.PctHPs', },
 }, }))
 assert(state.Settings.Windows.default, 'An empty Windows section must add the default window')
-local character = require('classes.hud.character')('bob', 'war')
+local character = require('classes.hud.character')('bob')
+character.ClassName = 'war'
 character.Properties = { BotInZone = true, ['Me.PctHPs'] = '50', }
 character:drawColumnProperty(state.Settings.Columns.HP)
 assert(state.Settings.Properties['Me.PctHPs']:references(false), 'A bad Name column must not break the reference check')
