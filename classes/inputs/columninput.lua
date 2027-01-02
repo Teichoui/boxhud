@@ -18,6 +18,7 @@ local ColumnInput = BaseClass(Input(), function(input)
     input.OwnColor=false
     input.Prettify=false
     input.Action=''
+    input.Classes=''
 end)
 
 return ColumnInput

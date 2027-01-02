@@ -15,6 +15,7 @@ local Column = BaseClass(function(column,columnSettings)
     column.Ascending = columnSettings['Ascending']
     column.InZone = columnSettings['InZone']
     column.Action = columnSettings['Action']
+    column.Classes = columnSettings['Classes']
     column.IncludeLevel = columnSettings['IncludeLevel']
     column.OwnColor = columnSettings['OwnColor']
     column.Color = columnSettings['Color']
@@ -63,6 +64,23 @@ function Column:validateThresholds()
         message = 'Column \'Thresholds\' may contain either 1 or 2 number values, no more'
     elseif count > 0 and type(low) ~= 'number' or count == 2 and (type(high) ~= 'number' or high < low) then
         message = 'Column \'Thresholds\' values must be numbers in ascending order'
+    end
+    if message then printErr('[Column %s] %s', self.Name, message) end
+    return message == nil, message
+end
+
+function Column:validateClasses()
+    local message = nil
+    if type(self.Classes) ~= 'string' then
+        message = 'Column \'Classes\' must be a comma separated list of class short names'
+    else
+        self.Classes = self.Classes:gsub('%s', ''):lower()
+        for class in self.Classes:gmatch('[^,]+') do
+            if #class ~= 3 or not ('ber,brd,bst,clr,dru,enc,mag,mnk,nec,pal,rng,rog,shd,shm,war,wiz'):find(class, 1, true) then
+                message = string.format('Column \'Classes\' has an unknown class short name: %s', class)
+            end
+        end
+        if not self.Classes:find('%a') then self.Classes = nil end
     end
     if message then printErr('[Column %s] %s', self.Name, message) end
     return message == nil, message
@@ -158,6 +176,13 @@ function Column:validate()
             message = 'Button Columns must have an \'Action\' property'
             printErr('[Column %s] %s', self.Name, message)
             valid = false
+        end
+        if self.Classes ~= nil then
+            local ok, failure = self:validateClasses()
+            if not ok then
+                message = failure
+                valid = false
+            end
         end
     end
     return valid, message

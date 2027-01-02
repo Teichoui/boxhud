@@ -38,6 +38,17 @@
 - Commands from other toons that are still waiting do not run after you turn off Accept commands from other toons
 - A RefreshInterval or StaleDataTimeout that is not a number prints a message
 - Columns that map the same value twice are not saved
+- The CWTN properties in the library cover every class, and its TributeTimer column shows minutes and seconds
+- The library has 23 more properties with columns, such as invisibility, raid group, zone, subscription, glyphs, power source, pet health and counters
+- New /boxhud unlock command for a window that is locked or off screen
+- New settings for text size, sideways scrolling and hiding the tabs. /boxhud tabs shows or hides the tabs
+- Column widths, order, sorting and hidden columns are kept when BoxHUD restarts
+- Locking a window also stops it and its columns from being resized, and its columns from being moved
+- A window docked with other windows stays docked when BoxHUD restarts
+- Auto Scale Height leaves room for the title bar
+- Buttons can be shown for some classes only
+- The right click menu can close a toon's game
+- Columns with times sort by time
 - Print an error when the settings file cannot be written, and keep the old file if a save fails partway
 - BoxHUD no longer deletes an old lua/boxhud.lua. It prints a message instead
 

@@ -23,6 +23,8 @@ Usage:  /lua run boxhud [settings.lua]
         /boxhud admin        - hide the HUD, or show it again
         /boxhud anon         - toggle showing toon names or class names
         /boxhud reset [name] - request fresh Actor properties from all toons or one toon
+        /boxhud unlock       - unlock every window and move it to the top left of the screen
+        /boxhud tabs         - hide the tabs and the lock button, or show them again
 
 The older /bhhelp, /bhversion, /boxhudend and /bhadmin commands still work.
 --]]
@@ -65,6 +67,7 @@ local terminate = false
 -- Per window runtime state, so closing or docking one window does not affect the others
 local windowOpen = {}
 local windowDocked = {}
+local windowPlaced = {}
 
 local adminMode = false
 
@@ -75,14 +78,14 @@ end
 -- ImGui main function for rendering the UI window
 local HUDGUI = function()
     if not openGUI then return end
-    for _, name in ipairs(utils.TableKeys(state.Settings.Windows)) do
+    for index, name in ipairs(utils.TableKeys(state.Settings.Windows)) do
         local window = state.Settings.Windows[name]
         if window and windowOpen[window.Name] == nil then windowOpen[window.Name] = true end
         if window and windowOpen[window.Name] then
             local flags = 0
             if not window.TitleBar then flags = ImGuiWindowFlags.NoTitleBar end
             if window.Transparency then flags = bit32.bor(flags, ImGuiWindowFlags.NoBackground) end
-            if window.Locked then flags = bit32.bor(flags, ImGuiWindowFlags.NoMove) end
+            if window.Locked then flags = bit32.bor(flags, ImGuiWindowFlags.NoMove, ImGuiWindowFlags.NoResize) end
             local colorCount, styleCount = window:drawTheme()
             local doPopRounding = false
             if window.RoundedEdges then
@@ -99,30 +102,39 @@ local HUDGUI = function()
                     windowName =  windowVisibleName
                 end
                 -- docked state is only known after Begin, so use what was seen on the previous frame
-                if not windowDocked[window.Name] and window.SavePos then
-                    if window.pos then ImGui.SetNextWindowPos(ImVec2(window.pos.x, window.pos.y), ImGuiCond.Once) end
-                    if window.size then ImGui.SetNextWindowSize(ImVec2(window.size.w, window.size.h), ImGuiCond.Once) end
+                local dockStateKnown = windowDocked[window.Name] ~= nil
+                if windowPlaced[window.Name] == false then
+                    local viewportPos = ImGui.GetMainViewport().Pos
+                    ImGui.SetNextWindowPos(ImVec2(viewportPos.x + 30 * index, viewportPos.y + 30 * index))
+                elseif dockStateKnown and not windowPlaced[window.Name] and not windowDocked[window.Name] and window.SavePos then
+                    if window.pos then ImGui.SetNextWindowPos(ImVec2(window.pos.x, window.pos.y)) end
+                    if window.size then ImGui.SetNextWindowSize(ImVec2(window.size.w, window.size.h)) end
                 end
+                if dockStateKnown then windowPlaced[window.Name] = true end
                 local open, shouldDrawGUI = ImGui.Begin(windowName, windowOpen[window.Name], flags)
                 windowOpen[window.Name] = open
+                windowDocked[window.Name] = ImGui.GetWindowDockID() ~= 0
                 if shouldDrawGUI then
-                    windowDocked[window.Name] = ImGui.IsWindowDocked()
                     local curWidth = ImGui.GetWindowWidth()
                     local curHeight = ImGui.GetWindowHeight()
                     if curWidth == 32 and curHeight == 32 then
                         ImGui.SetWindowSize(460, 177)
-                        window.size = {w=460, h=177}
-                    else
+                    elseif dockStateKnown then
                         if window.AutoScaleHeight then
                             local currentSize = ImGui.GetWindowWidth()
-                            local height = math.max(160, 25*#state.WindowStates[window.Name].Toons+40)
+                            local height = math.max(160, 25*#state.WindowStates[window.Name].Toons+40) * math.max(window.TextSize or 100, 100) / 100
+                            if window.TitleBar then height = height + ImGui.GetFrameHeight() end
                             ImGui.SetWindowSize(currentSize, height)
                         end
                         window.size = {w=curWidth, h=curHeight}
                     end
-                    local curPos = ImGui.GetWindowPosVec()
-                    window.pos = {x=curPos.x, y=curPos.y}
+                    if dockStateKnown then
+                        local curPos = ImGui.GetWindowPosVec()
+                        window.pos = {x=curPos.x, y=curPos.y}
+                    end
+                    ImGui.PushFont(ImGui.GetFont(), ImGui.GetStyle().FontSizeBase * (window.TextSize or 100) / 100)
                     window:drawTabs()
+                    ImGui.PopFont()
                 end
                 ImGui.End()
             end
@@ -148,6 +160,29 @@ local function ToggleHud()
     if openGUI then adminMode = false end
 end
 
+local function UnlockWindows()
+    for name, window in pairs(state.Settings.Windows) do
+        window.Locked = false
+        window.pos = nil
+        windowOpen[name] = true
+        windowPlaced[name] = false
+    end
+    openGUI = true
+    adminMode = false
+    settings.SaveSettings()
+    printMsg('Unlocked every window and moved it to the top left of the screen')
+end
+
+local function ToggleTabs()
+    local anyHidden = false
+    for _, window in pairs(state.Settings.Windows) do
+        if window.HideTabs then anyHidden = true end
+    end
+    for _, window in pairs(state.Settings.Windows) do window.HideTabs = not anyHidden end
+    settings.SaveSettings()
+    printMsg('Tabs are \ay%s', anyHidden and 'shown' or 'hidden')
+end
+
 local function StopScript()
     mq.imgui.destroy('BOXHUDUI')
     terminate = true
@@ -166,6 +201,8 @@ local function Help()
     printMsg('\ao/boxhud admin\aw: Hide the HUD, or show it again')
     printMsg('\ao/boxhud anon\aw: Toggle class names instead of toon names')
     printMsg('\ao/boxhud reset [name]\aw: Refresh Actor properties for all toons or one toon')
+    printMsg('\ao/boxhud unlock\aw: Unlock every window and move it to the top left of the screen')
+    printMsg('\ao/boxhud tabs\aw: Hide the tabs and the lock button, or show them again')
 end
 
 local function Admin(action, name)
@@ -202,6 +239,10 @@ local function Command(action, name, target)
         ShowVersion()
     elseif action == 'stop' or action == 'end' then
         StopScript()
+    elseif action == 'unlock' then
+        UnlockWindows()
+    elseif action == 'tabs' then
+        ToggleTabs()
     elseif action == 'admin' then
         Admin(name, target)
     else
@@ -258,6 +299,7 @@ local function main()
                 state.WindowStates[windowName] = nil
                 windowOpen[windowName] = nil
                 windowDocked[windowName] = nil
+                windowPlaced[windowName] = nil
             end
         end
         local currTime = mq.gettime() / 1000

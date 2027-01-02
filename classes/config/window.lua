@@ -24,6 +24,10 @@ local Window = BaseClass(function(window,windowSettings)
     window.AutoScaleHeight = windowSettings['AutoScaleHeight']
     window.RoundedEdges = windowSettings['RoundedEdges']
     window.Theme = windowSettings['Theme']
+    window.HideTabs = windowSettings['HideTabs']
+    window.ScrollColumns = windowSettings['ScrollColumns']
+    local textSize = windowSettings['TextSize']
+    if type(textSize) == 'number' then window.TextSize = math.min(math.max(textSize, 50), 200) end
 end)
 
 function Window:validate()

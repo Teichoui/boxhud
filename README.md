@@ -44,6 +44,8 @@ To start it by itself, add that line to the MQ `ingame.cfg` file, or to the `ser
 | `/boxhud admin` | Hide the HUD, or show it again |
 | `/boxhud anon` | Toggle class names instead of toon names, including when another column shows the name of a toon running BoxHUD |
 | `/boxhud reset [name]` | Ask all toons, or one toon, for a full update |
+| `/boxhud unlock` | Unlock every window and move it to the top left of the screen, for a window that is locked or off screen |
+| `/boxhud tabs` | Hide the tabs and the lock button, or show them again |
 
 Hiding the HUD does not stop BoxHUD, and the toon keeps sharing its data. After `/lua stop boxhud` a toon stays on the other HUDs until `StaleDataTimeout`, so use `/boxhud stop` instead.
 
@@ -78,7 +80,7 @@ XP tab:
 
 The toon names are buttons:
 - Left click brings that toon's game window to the front with `/foreground`
-- Right click opens a menu to target, navigate, invite, refresh or send a command to that toon
+- Right click opens a menu to target, navigate, invite, refresh, send a command to that toon or close its game
 
 ![Right click menu](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-popup.png)
 
@@ -90,7 +92,9 @@ Drag the headers to rearrange the columns:
 
 ![Rearranging the columns](https://raw.githubusercontent.com/Teichoui/boxhud/master/images/example-tablerearrange.png)
 
-Hidden, resized and rearranged columns go back to normal when BoxHUD restarts. To remove or reorder columns for good, edit the tab under Configuration > Tabs.
+Hidden, resized and rearranged columns, and the sorting, are kept when BoxHUD restarts. Adding, removing or reordering columns under Configuration > Tabs starts that tab over. Right click a header and choose Reset order to undo your dragging.
+
+The lock button stops the window and its columns from being moved or resized by dragging, and greys out the column header menu.
 
 Finding other toons can take up to five seconds. After that each toon sends only the values that changed, with a full update every 5 seconds. Each toon can use its own settings.
 Rows with no update for 10 seconds are greyed out. In NetBots mode this only applies to toons that also run BoxHUD. Toons that stop sending are removed after `StaleDataTimeout`.
@@ -136,7 +140,7 @@ Use dependency settings to avoid evaluating properties on toons that do not prov
       ['Name']='CWTN.Mode',
       ['Type']='Observed',
       ['DependsOnName']='Me.Class.ShortName',
-      ['DependsOnValue']='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER'
+      ['DependsOnValue']='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER,BRD,DRU,NEC,PAL,RNG,WIZ'
     }
   }
 ```
@@ -183,7 +187,7 @@ All 3 types of properties can be mixed together, provided they have unique names
       Name='CWTN.Mode',
       Type='Observed',
       DependsOnName='Me.Class.ShortName',
-      DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER'
+      DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER,BRD,DRU,NEC,PAL,RNG,WIZ'
     }
   }
 ```
@@ -220,6 +224,8 @@ Each button column specifies the command to run on click, for example:
             Action='/dex #botName# /mqp'
         },
 ```
+
+Add `Classes='dru,wiz'` to only show the button for those class short names. This works in Actors mode and needs the `Me.Class.ShortName` property, which is in the default settings.
 
 The button `Action` replaces `#botName#` with the row's toon name. Existing `/dex #botName# <command>` actions are translated to addressed Actors commands without requiring DanNet. Other actions run locally. Button and Send Command expressions normally expand on the sending toon. Use `/noparse /dex #botName# <command>` in a button or `/noparse <command>` in the popup to expand the command on the receiving toon. UI and incoming commands are queued for the main loop.
 
@@ -263,7 +269,7 @@ Omitted groups default to `zone`. The older `DanNetPeerGroup` setting is used fo
 
 The key, `default` in this example, is used as the window's name.
 
-Windows can be added, edited and deleted from the Configuration tab.
+Windows can be added, edited and deleted from the Configuration tab. Text size, sideways scrolling and hiding the tabs are under Configuration > Display Settings. With the tabs hidden, a window opens on its first tab.
 
 ### Keeping toons of the same group together
 To sort toons by their EQ group, observe `Group.Leader`, add a column for it, and add that column to a tab. Clicking the column header sorts by it, and rows with the same group leader stay together:

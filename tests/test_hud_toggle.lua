@@ -42,6 +42,7 @@ Window.drawTabs = function(self)
         for index = 1, 20 do state.Settings.Windows['added' .. index] = Window({ Name = 'added' .. index, }) end
     end
 end
+ImGui.GetStyle = function() return { FontSizeBase = 13, } end
 ImGui.SetNextWindowPos = function() positioned = positioned + 1 end
 ImGui.Begin = function() begun = begun + 1 return true, true end
 ImGui.GetWindowWidth = function() return 100 end

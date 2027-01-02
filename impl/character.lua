@@ -83,8 +83,7 @@ local function SetText(value, thresholds, ascending, percentage, colColor, prett
         if prettify then value = formatInt(value) end
         -- right align number values
         if percentage then value = value..'%' end
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetColumnWidth() - ImGui.CalcTextSize(tostring(value))
-            - ImGui.GetScrollX())
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetColumnWidth() - ImGui.CalcTextSize(tostring(value)))
     end
     ImGui.Text(value)
     ImGui.PopStyleColor(1)
@@ -160,6 +159,10 @@ function Character:drawContextMenu()
             ImGui.CloseCurrentPopup()
             comms.queueCommand(self.CommandInput, self.Name)
             self.CommandInput = ''
+        end
+        if ImGui.BeginMenu('Exit EverQuest##'..self.Name) then
+            self:drawCmdButton('Exit now##'..self.Name, '/dex %s /exit')
+            ImGui.EndMenu()
         end
         ImGui.EndPopup()
     end
@@ -248,7 +251,8 @@ function Character:drawColumnProperty(column)
     end
 end
 
-function Character:drawColumnButton(columnName, columnAction)
+function Character:drawColumnButton(columnName, columnAction, classes)
+    if classes and not (self.ClassName and (','..classes..','):find(','..self.ClassName..',', 1, true)) then return end
     if ImGui.SmallButton(columnName..'##'..self.Name) then
         comms.queueCommand((columnAction:gsub('#botName#', self.Name)))
     end

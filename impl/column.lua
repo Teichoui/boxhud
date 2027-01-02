@@ -51,6 +51,7 @@ function ColumnInput:toColumn()
     elseif self.Type == 2 then
         column['Type'] = 'button'
         column['Action'] = self.Action
+        column['Classes'] = self.Classes
     end
     return column
 end
@@ -93,6 +94,7 @@ function ColumnInput:fromColumn(column)
     else
         input.Type = 2
         input.Action = column['Action']
+        input.Classes = column['Classes'] or ''
     end
     return input
 end
@@ -193,6 +195,7 @@ function ColumnInput:draw(width, configPanel)
 
     elseif self.Type == 2 then
         self.Action = helpers.DrawLabelAndTextInput('Action(*): ', '##newcolumnaction', self.Action, 'The action to take on left click. The string \'#botName#\' will be replaced with the toon name from the row of the button.\nExample: \'/dex #botName# /mqp\'')
+        self.Classes = helpers.DrawLabelAndTextInput('Classes: ', '##newcolumnclasses', self.Classes, 'Optional. Only show the button for these classes, as a comma separated list of short names. Leave it blank for every class.\nExample: \'dru,wiz\'')
     end
     ImGui.Separator()
     if ImGui.Button('Save##newcolumn'..configPanel.Name) then
@@ -335,6 +338,9 @@ function Column:draw(configPanel)
     elseif self.Type == 'button' then
         if self.Action then
             helpers.DrawLabelAndTextValue('Action: ', self.Action)
+        end
+        if self.Classes then
+            helpers.DrawLabelAndTextValue('Classes: ', self.Classes)
         end
     end
     ImGui.Separator()

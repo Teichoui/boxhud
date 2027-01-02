@@ -57,11 +57,15 @@ Default settings for BoxHUD, copied to the MQ config folder for each toon.
                                                   Set OwnColor=true as well so the editor keeps it
                           - IncludeLevel: (boolean) Name column only. Show the level after the name
                           - Action: (string)      The command to execute if the column type is button
+                          - Classes: (string)     Buttons only. Comma separated class short names that get the button
 
 - Windows:              Describe each HUD window, keyed by window name. A default window with every
                         tab is added when there are none. Properties:
                           - PeerGroup: (string)   all, zone or group
                           - Tabs: (table)         Names of the tabs to show in the window
+                          - TextSize: (number)    Text size in percent, from 50 to 200
+                          - ScrollColumns: (boolean) Scroll sideways when the columns do not fit
+                          - HideTabs: (boolean)   Hide the tabs and the lock button
 
 - Colors:               Text colors, each as red, green and blue from 0 to 1. Easiest to change in
                         Configuration > Display Settings
@@ -369,12 +373,12 @@ return {
         --['CWTN.Paused'] = {
         --    Type='Observed',
         --    DependsOnName='Me.Class.ShortName',
-        --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER'
+        --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER,BRD,DRU,NEC,PAL,RNG,WIZ'
         --},
         --['CWTN.Mode'] = {
         --    Type='Observed',
         --    DependsOnName='Me.Class.ShortName',
-        --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER'
+        --    DependsOnValue='MNK,ROG,WAR,SHD,MAG,ENC,CLR,BST,SHM,BER,BRD,DRU,NEC,PAL,RNG,WIZ'
         --},
         --['Me.CombatState'] = { Type='Observed'},
         --['FindItemCount[=Water Flask]'] = { Type='Observed' },

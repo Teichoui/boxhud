@@ -5,9 +5,7 @@ local utils = require 'utils.utils'
 local state = require 'state'
 local settings = require 'settings.settings'
 local comms = require 'utils.comms'
-local mq = require 'mq'
 local theme = utils.loadTheme()
-local startTime = mq.gettime()
 
 local currentSortSpecs = {}
 local currentColumns = {}
@@ -19,6 +17,13 @@ local function GetSortValue(name, column)
     end
     if value == nil or value == 'NULL' then value = -1 end
     return tostring(value)
+end
+
+local function GetSortNumber(value)
+    if not value:find('^%d[%d:]*:%d%d$') then return tonumber(value) end
+    local seconds = 0
+    for part in value:gmatch('%d+') do seconds = seconds * 60 + tonumber(part) end
+    return seconds
 end
 
 local function CompareWithSortSpecs(left, right)
@@ -40,7 +45,7 @@ local function CompareWithSortSpecs(left, right)
             leftValue = GetSortValue(left, column)
             rightValue = GetSortValue(right, column)
         end
-        local leftNumber, rightNumber = tonumber(leftValue), tonumber(rightValue)
+        local leftNumber, rightNumber = GetSortNumber(leftValue), GetSortNumber(rightValue)
         if leftNumber ~= nil and rightNumber ~= nil then
             if leftNumber < rightNumber then
                 delta = -1
@@ -76,21 +81,24 @@ end
 
 function Window:drawTableTab(columns, tabName)
     local flags = bit32.bor(ImGuiTableFlags.Resizable, ImGuiTableFlags.Reorderable, ImGuiTableFlags.Hideable, ImGuiTableFlags.Sortable, ImGuiTableFlags.SortMulti,
-            ImGuiTableFlags.RowBg, ImGuiTableFlags.BordersOuter, ImGuiTableFlags.BordersV, ImGuiTableFlags.BordersH, ImGuiTableFlags.ScrollY, ImGuiTableFlags.NoSavedSettings)
-    if ImGui.BeginTable('##bhtable'..tabName..'-'..startTime, #columns, flags, 0, 0, 0.0) then
+            ImGuiTableFlags.RowBg, ImGuiTableFlags.BordersOuter, ImGuiTableFlags.BordersV, ImGuiTableFlags.BordersH, ImGuiTableFlags.ScrollY, self.ScrollColumns and ImGuiTableFlags.ScrollX or 0)
+    local lockFlag = self.Locked and ImGuiTableColumnFlags.NoReorder or 0
+    if ImGui.BeginTable('##bhtable'..tabName..'\n'..table.concat(columns, '\n'), #columns, flags, 0, 0, 0.0) then
         for i, columnName in ipairs(columns) do
             local column = state.Settings['Columns'][columnName]
             if columnName == 'Name' then
                 local name = ('Name (%s)###Name'):format(#state.WindowStates[self.Name].Toons)
-                ImGui.TableSetupColumn(name,       bit32.bor(ImGuiTableColumnFlags.DefaultSort, ImGuiTableColumnFlags.WidthFixed),   -1.0, i)
+                ImGui.TableSetupColumn(name,       bit32.bor(ImGuiTableColumnFlags.DefaultSort, ImGuiTableColumnFlags.WidthFixed, lockFlag), -1.0, i)
             elseif column['Type'] ~= 'button' then
-                ImGui.TableSetupColumn(columnName, ImGuiTableColumnFlags.WidthFixed,                                                 -1.0, i)
+                ImGui.TableSetupColumn(columnName, bit32.bor(ImGuiTableColumnFlags.WidthFixed, lockFlag), -1.0, i)
             else
-                ImGui.TableSetupColumn(columnName, bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed),        -1.0, i)
+                ImGui.TableSetupColumn(columnName, bit32.bor(ImGuiTableColumnFlags.NoSort, ImGuiTableColumnFlags.WidthFixed, lockFlag), -1.0, i)
             end
         end
-        ImGui.TableSetupScrollFreeze(0, 1) -- Make row always visible
+        ImGui.TableSetupScrollFreeze(self.ScrollColumns and 1 or 0, 1) -- Make row always visible
+        ImGui.BeginDisabled(self.Locked == true)
         local sortSpecs = ImGui.TableGetSortSpecs()
+        ImGui.EndDisabled()
         if sortSpecs then
             local windowState = state.WindowStates[self.Name]
             if sortSpecs.SpecsDirty or windowState.ToonsDirty then
@@ -134,7 +142,7 @@ function Window:drawTableTab(columns, tabName)
                             if not column['Type'] or column['Type'] == 'property' then
                                 char:drawColumnProperty(column)
                             elseif column['Type'] == 'button' then
-                                char:drawColumnButton(columnName, column['Action'])
+                                char:drawColumnButton(columnName, column['Action'], column['Classes'])
                             end
                         end
                         if i < #columns then
@@ -156,6 +164,21 @@ end
 
 local icons = require('mq.icons')
 function Window:drawTabs()
+    if self.HideTabs then
+        local windowState = state.WindowStates[self.Name]
+        local currentTab = windowState.CurrentTab
+        local tab = utils.GetTabByName(utils.Set(self.Tabs)[currentTab] and currentTab or self.Tabs[1])
+        if tab and tab.Columns and #tab.Columns > 0 then
+            if currentTab ~= tab.Name then
+                windowState.ToonsDirty = true
+                windowState.CurrentTab = tab.Name
+            end
+            ImGui.PushID('BOXHUDTABS##'..self.Name)
+            self:drawTableTab(tab.Columns, tab.Name)
+            ImGui.PopID()
+            return
+        end
+    end
     local lockedIcon = self.Locked and icons.FA_LOCK .. '##lock'..self.Name or icons.FA_UNLOCK .. '##lock'..self.Name
     if ImGui.Button(lockedIcon) then
         self.Locked = not self.Locked
@@ -169,7 +192,7 @@ function Window:drawTabs()
                 -- window lists a tab that is not defined in the settings; show it instead of erroring
                 tab = {Name = tostring(tabName)..' (missing)', Columns = {}}
             end
-            if ImGui.BeginTabItem(tab['Name']) then
+            if ImGui.BeginTabItem(tab['Name'], nil, ImGuiTabItemFlags.NoPushId) then
                 local windowState = state.WindowStates[self.Name]
                 if windowState.CurrentTab ~= tab.Name then
                     windowState.ToonsDirty = true
